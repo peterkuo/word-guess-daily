@@ -1,0 +1,2684 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Word Guess Daily — clean, ad-free 5-letter word guessing game with Daily puzzle and unlimited Practice mode. Offline-ready.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Word Guess Daily">
+  <meta property="og:description" content="Clean, ad-free 5-letter word guessing game with global Daily puzzle and unlimited Practice mode. Zero ads, works offline.">
+  <meta property="og:url" content="https://peterkuo.github.io/word-guess-daily/">
+  <title>Word Guess Daily</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #2c382f;
+  --ink-soft: #5f6861;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --line: #d9d8cd;
+  --line-strong: #b4b3a6;
+  --key-bg: #e3e2d8;
+  --key-ink: #2c382f;
+  --correct: #538d4e;
+  --present: #b59f3b;
+  --absent: #737779;
+  --tile-ink: #ffffff;
+  --danger: #a23b2a;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 20px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+:root[data-contrast="high"] {
+  --correct: #d96226;
+  --present: #2b7bc4;
+  --accent: #2b5f8c;
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(14px, 3svh, 40px);
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --top-gap: clamp(16px, 3.2svh, 36px);
+  }
+}
+
+@media (max-height: 560px) {
+  :root {
+    --top-gap: 10px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.shell {
+  width: min(100%, 34rem);
+  min-width: 0;
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(10px, env(safe-area-inset-bottom)));
+  display: grid;
+  grid-template-rows: auto auto 2.35rem 1fr auto;
+  gap: clamp(6px, 1.2dvh, 14px);
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+.brand-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.6vw, 1.32rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.meta-line {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.meta-line small {
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.byline {
+  opacity: 0.85;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button,
+select,
+#offline {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--key-bg);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+select:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.icon-btn:active {
+  filter: brightness(0.92);
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  min-height: var(--tap-min);
+  padding: 0 8px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* Mode & status bar */
+.subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mode-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--key-bg);
+  border: 1px solid var(--line);
+}
+
+.mode-switch button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.mode-switch button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.puzzle-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-height: 36px;
+}
+
+.puzzle-badge {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chip-btn {
+  min-height: 34px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.chip-btn.accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.chip-btn.subtle {
+  color: var(--ink-soft);
+}
+
+.chip-btn.confirming {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+/* Reserved toast slot — zero layout shift */
+.toast-slot {
+  height: 2.35rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.toast {
+  max-width: 100%;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.starter-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.starter-btn {
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px dashed var(--line-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* 6x5 Board */
+.board-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+}
+
+.board {
+  --tile-size: clamp(44px, min(14.5vw, 7.6dvh), 64px);
+  display: grid;
+  grid-template-rows: repeat(6, var(--tile-size));
+  gap: clamp(5px, 0.8dvh, 7px);
+}
+
+.board-row {
+  display: grid;
+  grid-template-columns: repeat(5, var(--tile-size));
+  gap: clamp(5px, 1vw, 7px);
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: clamp(1.3rem, min(6.2vw, 3.3dvh), 1.9rem);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+  user-select: none;
+  transition: border-color 0.12s ease;
+}
+
+.tile.filled {
+  border-color: var(--line-strong);
+}
+
+.tile.correct {
+  background: var(--correct);
+  border-color: var(--correct);
+  color: var(--tile-ink);
+}
+
+.tile.present {
+  background: var(--present);
+  border-color: var(--present);
+  color: var(--tile-ink);
+}
+
+.tile.absent {
+  background: var(--absent);
+  border-color: var(--absent);
+  color: var(--tile-ink);
+}
+
+.tile.pop {
+  animation: tile-pop 110ms ease-out;
+}
+
+.tile.flip {
+  animation: tile-flip 480ms ease forwards;
+}
+
+.tile.bounce {
+  animation: tile-bounce 560ms ease;
+}
+
+.board-row.shake {
+  animation: row-shake 380ms ease;
+}
+
+@keyframes tile-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tile-flip {
+  0% { transform: scaleY(1); }
+  49% { transform: scaleY(0.06); }
+  50% { transform: scaleY(0.06); }
+  100% { transform: scaleY(1); }
+}
+
+@keyframes tile-bounce {
+  0%, 20% { transform: translateY(0); }
+  45% { transform: translateY(-16%); }
+  65% { transform: translateY(3%); }
+  82% { transform: translateY(-6%); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes row-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+
+/* On-screen keyboard */
+.keyboard {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 2px;
+  user-select: none;
+}
+
+.kb-row {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.kb-row.indent::before,
+.kb-row.indent::after {
+  content: "";
+  flex: 0.45;
+}
+
+.key {
+  flex: 1;
+  min-width: 0;
+  height: clamp(46px, 6.4dvh, 56px);
+  padding: 0 2px;
+  border-radius: 8px;
+  background: var(--key-bg);
+  color: var(--key-ink);
+  font-size: clamp(0.84rem, 3.2vw, 0.98rem);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.key.wide {
+  flex: 1.55;
+  font-size: clamp(0.72rem, 2.7vw, 0.82rem);
+}
+
+.key:active {
+  filter: brightness(0.88);
+}
+
+.key.correct {
+  background: var(--correct);
+  color: var(--tile-ink);
+}
+
+.key.present {
+  background: var(--present);
+  color: var(--tile-ink);
+}
+
+.key.absent {
+  background: var(--absent);
+  color: var(--tile-ink);
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(92vw, 29rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 18px 20px 20px;
+  box-shadow: 0 18px 48px rgba(32, 39, 34, 0.22);
+}
+
+dialog::backdrop {
+  background: rgba(34, 42, 36, 0.42);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.18rem;
+}
+
+.round-result {
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+.result-message {
+  margin: 0 0 8px;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.answer-reveal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 0.92rem;
+}
+
+.answer-word {
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  letter-spacing: 0.14em;
+  font-size: 1rem;
+}
+
+.dict-link {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.result-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.primary-btn,
+.secondary-btn {
+  min-height: var(--tap-min);
+  padding: 8px 18px;
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.primary-btn {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.secondary-btn {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+}
+
+.countdown-box {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.countdown-box strong {
+  font-size: 1.35rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.share-preview-wrap {
+  margin-top: 12px;
+  text-align: left;
+}
+
+.mini-label {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+.share-preview {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font: 0.88rem/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.stats-tabs {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.stats-tabs button {
+  flex: 1;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.kpi {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 10px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kpi strong {
+  font-size: 1.4rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi span {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+
+.section-title {
+  margin: 14px 0 8px;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.dist-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dist-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.dist-num {
+  width: 1rem;
+  text-align: center;
+  font-weight: 700;
+}
+
+.dist-track {
+  flex: 1;
+}
+
+.dist-bar {
+  min-width: 1.7rem;
+  height: 1.45rem;
+  padding-inline-end: 7px;
+  border-radius: 6px;
+  background: var(--absent);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.dist-bar.highlight {
+  background: var(--correct);
+}
+
+.curve-wrap {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.curve-wrap svg {
+  width: 100%;
+  height: 86px;
+  display: block;
+}
+
+.curve-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* Help dialog */
+#helpDialog h3 {
+  margin: 16px 0 6px;
+  font-size: 0.98rem;
+}
+
+#helpDialog p {
+  margin: 6px 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.legend-row {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+
+.tile-demo {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--line-strong);
+  border-radius: 7px;
+  font-weight: 700;
+  font-size: 1.1rem;
+  background: var(--surface);
+}
+
+.tile-demo.correct {
+  background: var(--correct);
+  border-color: var(--correct);
+  color: var(--tile-ink);
+}
+
+.tile-demo.present {
+  background: var(--present);
+  border-color: var(--present);
+  color: var(--tile-ink);
+}
+
+.tile-demo.absent {
+  background: var(--absent);
+  border-color: var(--absent);
+  color: var(--tile-ink);
+}
+
+.prefs-box {
+  margin-top: 14px;
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.prefs-box h3 {
+  margin-top: 2px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.pref-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pref-row strong {
+  font-size: 0.9rem;
+}
+
+.pref-row small {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.pref-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.reset-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.danger-btn {
+  min-height: var(--tap-min);
+  padding: 6px 14px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--danger);
+}
+
+.danger-btn.confirming {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  width: 100%;
+  min-height: var(--tap-min);
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--key-bg);
+  font-weight: 600;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  min-height: var(--tap-min);
+  overflow-wrap: anywhere;
+}
+
+#offline small {
+  opacity: 0.78;
+  font-weight: 500;
+}
+
+/* Version history */
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.9rem;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--key-bg);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.88rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+footer a,
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error-banner {
+  position: fixed;
+  inset-inline: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.88rem;
+  z-index: 99;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-banner button {
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .topbar {
+    gap: 6px;
+  }
+  .top-actions {
+    gap: 4px;
+  }
+  .meta-line {
+    font-size: 0.72rem;
+  }
+  #language {
+    padding: 0 4px;
+    font-size: 0.84rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .board {
+    --tile-size: clamp(44px, 14vw, 54px);
+  }
+  .kpi strong {
+    font-size: 1.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 id="appTitle" class="brand-title" data-text="appTitle">Word Guess Daily</h1>
+        <span class="meta-line" dir="ltr"><small id="version">v001 · Beta</small> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="statsBtn" type="button" class="icon-btn" aria-label="Statistics" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19V14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+        </button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <div class="mode-switch" role="tablist" aria-label="Game mode">
+        <button id="modeDaily" type="button" role="tab" aria-selected="true" data-text="subtitleDaily">Daily</button>
+        <button id="modePractice" type="button" role="tab" aria-selected="false" data-text="subtitlePractice">Practice</button>
+      </div>
+      <div class="puzzle-meta">
+        <span id="puzzleBadge" class="puzzle-badge" dir="ltr">#001</span>
+        <button id="quickShareBtn" type="button" class="chip-btn" hidden data-text="share">Share result</button>
+        <button id="quickNextBtn" type="button" class="chip-btn accent" hidden data-text="nextPractice">Next word</button>
+        <button id="giveUpBtn" type="button" class="chip-btn subtle" hidden data-text="giveUp">Reveal word</button>
+      </div>
+    </div>
+
+    <div class="toast-slot" aria-live="polite" aria-atomic="true">
+      <div id="toast" class="toast" hidden></div>
+      <div id="starterBar" class="starter-bar" hidden>
+        <span data-text="sampleHint">Try starting with</span>
+        <button id="sampleBtn" type="button" class="starter-btn" data-text="sampleTry">Fill CRANE</button>
+      </div>
+    </div>
+
+    <section class="board-wrap" aria-label="Game board">
+      <div id="board" class="board" role="grid" aria-label="Guess grid, 6 attempts of 5 letters"></div>
+    </section>
+
+    <section id="keyboard" class="keyboard" aria-label="On-screen keyboard" dir="ltr"></section>
+  </main>
+
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorFallback">Something went wrong. Your saved progress is safe.</span>
+    <button id="errorReloadBtn" type="button" data-text="reloadApp">Reload</button>
+  </div>
+
+  <dialog id="statsDialog" aria-labelledby="statsHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="statsHeading" data-text="stats">Statistics</h2>
+      <button id="closeStats" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div id="roundResult" class="round-result" hidden>
+      <p id="resultMessage" class="result-message"></p>
+      <div id="answerReveal" class="answer-reveal" hidden>
+        <span data-text="losePrefix">The word was</span>
+        <strong id="answerWord" class="answer-word" dir="ltr"></strong>
+        <a id="dictLink" class="dict-link" target="_blank" rel="noopener noreferrer" data-text="lookupWord">Look up definition ↗</a>
+      </div>
+      <div class="result-actions">
+        <button id="shareBtn" type="button" class="primary-btn" data-text="share">Share result</button>
+        <button id="nextPracticeBtn" type="button" class="secondary-btn" hidden data-text="nextPractice">Next word</button>
+      </div>
+      <div id="countdownBox" class="countdown-box" hidden>
+        <span data-text="nextDailyLabel">Next daily word</span>
+        <strong id="countdown" dir="ltr">00:00:00</strong>
+      </div>
+      <div class="share-preview-wrap">
+        <span class="mini-label" data-text="sharePreviewLabel">Share preview</span>
+        <pre id="sharePreview" class="share-preview" dir="ltr"></pre>
+      </div>
+    </div>
+
+    <div class="mode-switch stats-tabs" role="tablist">
+      <button id="statsTabDaily" type="button" role="tab" aria-selected="true" data-text="statsDailyTab">Daily</button>
+      <button id="statsTabPractice" type="button" role="tab" aria-selected="false" data-text="statsPracticeTab">Practice</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><strong id="statPlayed" dir="ltr">0</strong><span data-text="statPlayed">Played</span></div>
+      <div class="kpi"><strong id="statWinRate" dir="ltr">0</strong><span data-text="statWinRate">Win %</span></div>
+      <div class="kpi"><strong id="statStreak" dir="ltr">0</strong><span data-text="statStreak">Current streak</span></div>
+      <div class="kpi"><strong id="statMaxStreak" dir="ltr">0</strong><span data-text="statMaxStreak">Max streak</span></div>
+    </div>
+
+    <h3 class="section-title" data-text="distTitle">Guess distribution</h3>
+    <div id="distChart" class="dist-chart"></div>
+
+    <h3 id="curveHeading" class="section-title">Streak trend</h3>
+    <div id="curveWrap" class="curve-wrap"></div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <h3 data-text="howToTitle">How to play</h3>
+    <p data-rich="howTo1"></p>
+    <p data-rich="howTo2"></p>
+    <div class="legend-row" aria-hidden="true">
+      <span class="tile-demo correct">W</span>
+      <span class="tile-demo present">O</span>
+      <span class="tile-demo absent">R</span>
+      <span class="tile-demo">D</span>
+      <span class="tile-demo">S</span>
+    </div>
+    <p data-rich="howTo3"></p>
+    <p data-rich="howTo4"></p>
+
+    <section class="prefs-box" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span>
+          <strong data-text="prefContrast">High-contrast colors</strong>
+          <small data-text="prefContrastHint"></small>
+        </span>
+        <input id="prefContrast" type="checkbox">
+      </label>
+      <label class="pref-row">
+        <span>
+          <strong data-text="prefHard">Hard mode</strong>
+          <small data-text="prefHardHint"></small>
+        </span>
+        <input id="prefHard" type="checkbox">
+      </label>
+      <label class="pref-row">
+        <span>
+          <strong data-text="prefStrict">Strict word list</strong>
+          <small data-text="prefStrictHint"></small>
+        </span>
+        <input id="prefStrict" type="checkbox">
+      </label>
+      <div class="reset-row">
+        <button id="resetDataBtn" type="button" class="danger-btn" data-text="resetData">Reset stats & saves</button>
+      </div>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-links">
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+        <a id="moreAppsLink" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+      </p>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Word Guess Daily",
+    "subtitleDaily": "Daily",
+    "subtitlePractice": "Practice",
+    "puzzleDaily": "Daily #{n}",
+    "puzzlePractice": "Practice",
+    "language": "Language",
+    "auto": "Automatic",
+    "stats": "Statistics",
+    "help": "Help",
+    "close": "Close",
+    "enter": "ENTER",
+    "backspace": "Delete",
+    "boardLabel": "Guess grid, 6 attempts of 5 letters",
+    "keyboardLabel": "On-screen keyboard",
+    "sampleHint": "Try starting with",
+    "sampleTry": "Fill CRANE",
+    "stateEmpty": "empty",
+    "stateCorrect": "correct spot",
+    "statePresent": "wrong spot",
+    "stateAbsent": "not in word",
+    "toastNotEnough": "Not enough letters",
+    "toastNotInList": "Not in word list",
+    "toastHardCorrect": "Letter {pos} must be {letter}",
+    "toastHardPresent": "Guess must contain {letter}",
+    "toastCopied": "Result copied!",
+    "toastCopyFail": "Copy failed — select the text below",
+    "toastNothingToShare": "Finish this round to share your grid",
+    "toastNewPractice": "New word ready!",
+    "toastHardLock": "Hard mode enabled for subsequent guesses",
+    "toastDailyWait": "Already solved today’s puzzle. Try Practice!",
+    "toastResetDone": "Local data reset",
+    "win1": "Genius!",
+    "win2": "Magnificent!",
+    "win3": "Impressive!",
+    "win4": "Splendid!",
+    "win5": "Great!",
+    "win6": "Phew!",
+    "losePrefix": "The word was",
+    "lookupWord": "Look up definition ↗",
+    "share": "Share result",
+    "nextPractice": "Next word",
+    "giveUp": "Reveal word",
+    "confirmGiveUp": "Give up this practice word?",
+    "nextDailyLabel": "Next daily word",
+    "statsDailyTab": "Daily",
+    "statsPracticeTab": "Practice",
+    "statPlayed": "Played",
+    "statWinRate": "Win %",
+    "statStreak": "Current streak",
+    "statMaxStreak": "Max streak",
+    "distTitle": "Guess distribution",
+    "curveTitle": "Streak trend (last {n} games)",
+    "curveEmpty": "Finish a game to see your streak curve.",
+    "sharePreviewLabel": "Share preview",
+    "prefsTitle": "Preferences",
+    "prefContrast": "High-contrast colors",
+    "prefContrastHint": "Uses orange and blue instead of green and yellow.",
+    "prefHard": "Hard mode",
+    "prefHardHint": "Revealed hints must be used in subsequent guesses.",
+    "prefStrict": "Strict word list",
+    "prefStrictHint": "Require guesses to be in the built-in 3,500+ word dictionary.",
+    "howToTitle": "How to play",
+    "howTo1": "Guess the hidden **5-letter English word** in **6 tries**.",
+    "howTo2": "Each guess changes tile colors: **green (or orange)** means the right letter in the right spot; **yellow (or blue)** means the letter is in the word at a different spot; **gray** means the letter is not in the word.",
+    "howTo3": "Switch between **Daily** (same word worldwide each calendar day) and **Practice** (unlimited random words) at any time without losing progress.",
+    "howTo4": "Use your **physical keyboard** or the **on-screen keys**. When done, tap **Share result** to copy a spoiler-free emoji grid.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap **Share** → **Add to Home Screen** → **Add**.",
+    "installAndroid": "In Chrome, open the **⋮** menu and choose **Install** or **Add to Home screen**.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "errorFallback": "Something went wrong. Your saved progress is safe.",
+    "reloadApp": "Restore view",
+    "resetData": "Reset stats & saves",
+    "resetConfirm": "Clear all local stats and current boards?",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsLabel": "More apps by TaiOne (opens in a new tab)"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "每日五字猜詞",
+    "subtitleDaily": "每日",
+    "subtitlePractice": "無限練習",
+    "puzzleDaily": "每日 #{n}",
+    "puzzlePractice": "練習",
+    "language": "語言",
+    "auto": "自動偵測",
+    "stats": "統計與戰績",
+    "help": "使用說明",
+    "close": "關閉",
+    "enter": "送出",
+    "backspace": "退格",
+    "boardLabel": "猜詞盤面，共 6 次機會，每次 5 個英文字母",
+    "keyboardLabel": "螢幕鍵盤",
+    "sampleHint": "開局試試",
+    "sampleTry": "試填 CRANE",
+    "stateEmpty": "空白",
+    "stateCorrect": "位置正確",
+    "statePresent": "字母存在但位置不同",
+    "stateAbsent": "不在答案中",
+    "toastNotEnough": "請輸入滿 5 個字母",
+    "toastNotInList": "不在內建詞庫中",
+    "toastHardCorrect": "第 {pos} 格必須是 {letter}",
+    "toastHardPresent": "猜測必須包含字母 {letter}",
+    "toastCopied": "已複製戰績！",
+    "toastCopyFail": "無法自動複製，請手動選取下方文字",
+    "toastNothingToShare": "完成本局後即可複製不劇透戰績",
+    "toastNewPractice": "新題目已就緒！",
+    "toastHardLock": "已啟用困難模式，後續猜測須沿用已揭露提示",
+    "toastDailyWait": "今日已作答，先玩無限練習吧！",
+    "toastResetDone": "已重設本機紀錄",
+    "win1": "太神啦！",
+    "win2": "精彩絕倫！",
+    "win3": "令人驚豔！",
+    "win4": "漂亮過關！",
+    "win5": "幹得好！",
+    "win6": "驚險過關！",
+    "losePrefix": "正確答案是",
+    "lookupWord": "查詢字典釋義 ↗",
+    "share": "分享戰績",
+    "nextPractice": "下一題",
+    "giveUp": "公佈答案",
+    "confirmGiveUp": "確定放棄這題練習並查看答案嗎？",
+    "nextDailyLabel": "距離下一題",
+    "statsDailyTab": "每日",
+    "statsPracticeTab": "練習",
+    "statPlayed": "已玩局數",
+    "statWinRate": "勝率 %",
+    "statStreak": "目前連勝",
+    "statMaxStreak": "最高連勝",
+    "distTitle": "猜測次數分佈",
+    "curveTitle": "連勝走勢（近 {n} 局）",
+    "curveEmpty": "完成一局後即顯示連勝曲線。",
+    "sharePreviewLabel": "戰績預覽（不劇透）",
+    "prefsTitle": "偏好設定",
+    "prefContrast": "高對比色盲模式",
+    "prefContrastHint": "將綠／黃提示色改為橘／藍高對比配色。",
+    "prefHard": "困難模式",
+    "prefHardHint": "後續猜測必須沿用已揭露的正確位置與字母提示。",
+    "prefStrict": "嚴格詞庫校驗",
+    "prefStrictHint": "只接受內建 3,500+ 常見英文單字；關閉後可輸入任意 5 字母組合。",
+    "howToTitle": "遊戲玩法",
+    "howTo1": "在 **6 次機會** 內猜出隱藏的 **5 字母英文單字**。",
+    "howTo2": "每次送出後依顏色提示線索：**綠（或橘）** 表示字母與位置皆正確；**黃（或藍）** 表示包含該字母但位置不對；**灰** 表示不在答案中。",
+    "howTo3": "可隨時在 **每日**（全球同日同題）與 **無限練習**（隨機出題）之間切換，兩種進度分開保存。",
+    "howTo4": "支援 **實體鍵盤** 與 **螢幕鍵盤**。結束後點擊 **分享戰績**，即可複製不劇透的彩色方塊 Emoji 戰績。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「**分享**」→「**加入主畫面**」→「**加入**」。",
+    "installAndroid": "在 Chrome 點「**⋮**」，選擇「**安裝**」或「**加到主畫面**」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "errorFallback": "發生非預期錯誤，你的進度資料仍已安全保留。",
+    "reloadApp": "恢復畫面",
+    "resetData": "清除本機統計與紀錄",
+    "resetConfirm": "確定要清除所有本機統計與目前盤面嗎？",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsLabel": "查看 TaiOne 的其他應用程式（另開分頁）"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return; // Beta supports zh-TW and en; unsupported primary falls back to en.
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : undefined;
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Curated high-frequency 5-letter English words (clean, deduplicated, sorted).
+// ANSWER_WORDS: 2236 everyday target words.
+// EXTRA_VALID_WORDS: 1358 additional common valid guess words.
+const ANSWER_WORDS = (
+  'ABACK ABASE ABATE ABBEY ABBOT ABHOR ABIDE ABLED ABODE ABORT ABOUT ABOVE ABUSE ABYSS ' +
+  'ACORN ACRID ACTOR ACUTE ADAGE ADAPT ADEPT ADMIN ADMIT ADOBE ADOPT ADORE ADORN ADULT ' +
+  'AFFIX AFIRE AFOOT AFOUL AFTER AGAIN AGAPE AGATE AGENT AGILE AGING AGONY AGREE AHEAD ' +
+  'AIDER AISLE ALARM ALBUM ALERT ALGAE ALIBI ALIEN ALIGN ALIKE ALIVE ALLAY ALLEY ALLOT ' +
+  'ALLOW ALLOY ALOFT ALONE ALONG ALOOF ALOUD ALPHA ALTAR ALTER AMASS AMAZE AMBER AMBLE ' +
+  'AMEND AMISS AMITY AMONG AMPLE AMPLY AMUSE ANGEL ANGER ANGLE ANGRY ANGST ANIME ANKLE ' +
+  'ANNEX ANNOY ANNUL ANODE ANTIC ANVIL AORTA APART APHID APPLE APPLY APRON APTLY ARBOR ' +
+  'ARDOR ARENA ARGUE ARISE ARMOR AROMA AROSE ARRAY ARROW ARSON ARTSY ASCOT ASHEN ASIDE ' +
+  'ASKEW ASSAY ASSET ATOLL ATONE ATTIC AUDIO AUDIT AUGUR AUNTY AVAIL AVERT AVIAN AVOID ' +
+  'AWAIT AWAKE AWARD AWARE AWASH AWFUL AWOKE AXIAL AXIOM AXION AZURE BACON BADGE BADLY ' +
+  'BAGEL BAGGY BAKER BALER BALMY BANAL BANJO BARGE BARON BASAL BASIC BASIL BASIN BASIS ' +
+  'BASTE BATCH BATHE BATON BATTY BAYOU BEACH BEADY BEARD BEAST BEECH BEEFY BEFIT BEGAN ' +
+  'BEGAT BEGET BEGIN BEGUN BEING BELCH BELIE BELLE BELLY BELOW BENCH BERET BERRY BERTH ' +
+  'BESET BETEL BEVEL BEZEL BIBLE BICEP BIDDY BIGOT BILGE BILLY BINGE BINGO BIOME BIRCH ' +
+  'BIRTH BISON BITTY BLACK BLADE BLAME BLAND BLANK BLARE BLAST BLAZE BLEAK BLEAT BLEED ' +
+  'BLEND BLESS BLIMP BLIND BLINK BLISS BLITZ BLOAT BLOCK BLOKE BLOND BLOOD BLOOM BLOWN ' +
+  'BLUER BLUFF BLUNT BLURB BLURT BLUSH BOARD BOAST BOBBY BONEY BONGO BONUS BOOST BOOTH ' +
+  'BOOTY BOOZE BOOZY BORAX BORNE BOSOM BOSSY BOTCH BOUGH BOUND BOWEL BOXER BRACE BRAID ' +
+  'BRAIN BRAKE BRAND BRASH BRASS BRAVE BRAVO BRAWL BRAWN BREAD BREAK BREED BRIAR BRIBE ' +
+  'BRICK BRIDE BRIEF BRINE BRING BRINK BRINY BRISK BROAD BROIL BROKE BROOD BROOK BROOM ' +
+  'BROTH BROWN BRUNT BRUSH BRUTE BUDDY BUDGE BUGGY BUGLE BUILD BUILT BULGE BULKY BULLY ' +
+  'BUNCH BUNNY BURLY BURNT BURST BUSED BUSHY BUTTE BUXOM BUYER BYLAW CABAL CABBY CABIN ' +
+  'CABLE CACAO CACHE CACTI CADDY CADET CAGEY CAIRN CAMEL CAMEO CANAL CANDY CANNY CANOE ' +
+  'CANON CAPER CARAT CARGO CAROL CARRY CARVE CASTE CATCH CATER CATTY CAULK CAUSE CAVIL ' +
+  'CEASE CEDAR CELLO CHAFE CHAFF CHAIN CHAIR CHALK CHAMP CHANT CHAOS CHARD CHARM CHART ' +
+  'CHASE CHASM CHEAP CHEAT CHECK CHEEK CHEER CHESS CHEST CHICK CHIDE CHIEF CHILD CHILI ' +
+  'CHILL CHIME CHINA CHIRP CHOCK CHOIR CHOKE CHORD CHORE CHOSE CHUCK CHUMP CHUNK CHURN ' +
+  'CHUTE CIDER CIGAR CINCH CIRCA CIVIC CIVIL CLACK CLAIM CLAMP CLANG CLANK CLASH CLASP ' +
+  'CLASS CLEAN CLEAR CLEAT CLEFT CLERK CLICK CLIFF CLIMB CLING CLINK CLOAK CLOCK CLONE ' +
+  'CLOSE CLOTH CLOUD CLOUT CLOVE CLOWN CLUCK CLUED CLUMP CLUNG COACH COAST COBRA COCOA ' +
+  'COLON COLOR COMET COMFY COMIC COMMA CONCH CONDO CONIC COPSE CORAL CORNY COUCH COUGH ' +
+  'COULD COUNT COUPE COURT COVEN COVER COVET COVEY COWER COYLY CRACK CRAFT CRAMP CRANE ' +
+  'CRANK CRASH CRASS CRATE CRAVE CRAWL CRAZE CRAZY CREAK CREAM CREDO CREED CREEK CREEP ' +
+  'CREME CREPE CREPT CRESS CREST CRICK CRIED CRIER CRIME CRIMP CRISP CROAK CROCK CRONE ' +
+  'CRONY CROOK CROSS CROUP CROWD CROWN CRUDE CRUEL CRUMB CRUMP CRUSH CRUST CRYPT CUBIC ' +
+  'CUMIN CURIO CURLY CURRY CURSE CURVE CURVY CUTIE CYBER CYCLE CYNIC DADDY DAILY DAIRY ' +
+  'DAISY DALLY DANCE DATUM DAUNT DEALT DEATH DEBAR DEBIT DEBUG DEBUT DECAL DECAY DECOR ' +
+  'DECOY DECRY DEFER DEIGN DEITY DELAY DELTA DELVE DEMON DEMUR DENIM DENSE DEPOT DEPTH ' +
+  'DERBY DETER DETOX DEUCE DEVIL DIARY DICEY DIGIT DILLY DIMLY DINER DINGO DINGY DIODE ' +
+  'DIRGE DIRTY DISCO DITCH DITTO DITTY DIVER DIZZY DODGE DODGY DOGMA DOING DOLLY DONOR ' +
+  'DONUT DOUBT DOUGH DOWDY DOWEL DOWNY DOWRY DOZEN DRAFT DRAIN DRAKE DRAMA DRANK DRAPE ' +
+  'DRAWL DRAWN DREAD DREAM DRESS DRIED DRIER DRIFT DRILL DRINK DRIVE DROIT DROLL DRONE ' +
+  'DROOL DROOP DROSS DROVE DROWN DRUID DRUNK DRYER DRYLY DUCHY DULLY DUMMY DUNCE DUSKY ' +
+  'DUSTY DUTCH DUVET DWARF DWELL DWELT DYING EAGER EAGLE EARLY EARTH EASEL EATEN EATER ' +
+  'EBONY EDICT EDIFY EERIE EGRET EIGHT EJECT EKING ELATE ELBOW ELDER ELECT ELEGY ELFIN ' +
+  'ELIDE ELITE ELOPE ELUDE EMAIL EMBED EMBER EMCEE EMPTY ENACT ENDOW ENEMY ENJOY ENSUE ' +
+  'ENTER ENTRY ENVOY EPOCH EPOXY EQUAL EQUIP ERASE ERECT ERODE ERROR ERUPT ESSAY ESTER ' +
+  'ETHER ETHIC ETHOS ETUDE EVADE EVENT EVERY EVICT EVOKE EXACT EXALT EXCEL EXERT EXILE ' +
+  'EXIST EXPEL EXTOL EXTRA EXULT EYING FABLE FACET FAINT FAIRY FAITH FALSE FANCY FARCE ' +
+  'FATAL FATTY FAULT FAUNA FAVOR FEAST FEIGN FELLA FELON FEMME FEMUR FENCE FERAL FERRY ' +
+  'FETAL FETCH FEVER FEWER FIBER FIBRE FICUS FIELD FIEND FIERY FIFTH FIFTY FIGHT FILER ' +
+  'FILET FILLY FILMY FILTH FINAL FINCH FINER FIRST FISHY FIXER FIZZY FJORD FLACK FLAIL ' +
+  'FLAIR FLAKE FLAKY FLAME FLANK FLARE FLASH FLASK FLECK FLEET FLESH FLICK FLIER FLING ' +
+  'FLINT FLIRT FLOAT FLOCK FLOOD FLOOR FLORA FLOSS FLOUR FLOUT FLOWN FLUFF FLUID FLUKE ' +
+  'FLUME FLUNG FLUNK FLUSH FLUTE FLYER FOAMY FOCAL FOCUS FOGGY FOLIO FOLLY FORAY FORCE ' +
+  'FORGE FORGO FORTE FORTH FORTY FORUM FOUND FOYER FRAIL FRAME FRANK FRAUD FREAK FREED ' +
+  'FREER FRESH FRIAR FRIED FRILL FRISK FRITZ FROCK FROND FRONT FROST FROTH FROWN FROZE ' +
+  'FRUIT FUDGE FUGUE FULLY FUNGI FUNKY FUNNY FUROR FURRY FUSSY FUZZY GAFFE GAILY GAMER ' +
+  'GAMMA GAMUT GASSY GAUDY GAUGE GAUNT GAUZE GAVEL GAWKY GAYER GAYLY GAZER GECKO GEEKY ' +
+  'GEESE GENIE GENRE GHOST GHOUL GIANT GIDDY GIRLY GIRTH GIVEN GIVER GLADE GLAND GLARE ' +
+  'GLASS GLAZE GLEAM GLEAN GLIDE GLINT GLOAT GLOBE GLOOM GLORY GLOSS GLOVE GLYPH GNASH ' +
+  'GNOME GODLY GOING GOLEM GOLLY GONER GOOEY GOOFY GOOSE GORGE GOUGE GOURD GRACE GRADE ' +
+  'GRAFT GRAIL GRAIN GRAND GRANT GRAPE GRAPH GRASP GRASS GRATE GRAVE GRAVY GRAZE GREAT ' +
+  'GREED GREEN GREET GRIEF GRILL GRIME GRIMY GRIND GRIPE GROAN GROIN GROOM GROPE GROSS ' +
+  'GROUP GROUT GROVE GROWL GROWN GRUEL GRUFF GRUNT GUARD GUAVA GUESS GUEST GUIDE GUILD ' +
+  'GUILE GUILT GUISE GULCH GULLY GUMBO GUMMY GUPPY GUSTO GUSTY HABIT HAIRY HALVE HANDY ' +
+  'HAPPY HARDY HAREM HARPY HARRY HARSH HASTE HASTY HATCH HATER HAUNT HAUTE HAVEN HAVOC ' +
+  'HAZEL HEADY HEARD HEART HEATH HEAVE HEAVY HEDGE HEFTY HEIST HELIX HELLO HENCE HERON ' +
+  'HILLY HINGE HIPPO HIPPY HITCH HOARD HOBBY HOIST HOLLY HOMER HONEY HONOR HORDE HORSE ' +
+  'HOTEL HOTLY HOUND HOUSE HOVEL HOVER HOWDY HUMAN HUMID HUMOR HUMUS HUNCH HUNKY HURRY ' +
+  'HUSKY HUTCH HYDRO HYENA HYPER ICILY ICING IDEAL IDIOM IDLER IDYLL IGLOO IMAGE IMBUE ' +
+  'IMPEL IMPLY INBOX INCUR INDEX INEPT INERT INFER INGOT INLAY INLET INNER INPUT INTER ' +
+  'INTRO IONIC IRATE IRONY ISLET ISSUE ITCHY IVORY JAUNT JAZZY JELLY JERKY JETTY JEWEL ' +
+  'JIFFY JOINT JOIST JOKER JOLLY JOUST JUDGE JUICE JUICY JUMBO JUMPY JUROR KAPPA KARMA ' +
+  'KAYAK KEBAB KHAKI KIOSK KITTY KNACK KNAVE KNEAD KNEED KNEEL KNELT KNIFE KNOCK KNOLL ' +
+  'KNOWN KOALA KRILL LABEL LABOR LADEN LADLE LAGER LANCE LANKY LAPEL LAPSE LARGE LARVA ' +
+  'LASER LASSO LATCH LATER LATHE LATTE LAUGH LAYER LEACH LEAFY LEAKY LEANT LEAPT LEARN ' +
+  'LEASE LEASH LEAST LEAVE LEDGE LEECH LEERY LEFTY LEGAL LEGGY LEMON LEMUR LEVEL LEVER ' +
+  'LIBEL LIEGE LIGHT LIKEN LILAC LIMBO LIMIT LINEN LINER LINGO LIPID LITHE LIVER LIVID ' +
+  'LLAMA LOAMY LOATH LOBBY LOCAL LOCUS LODGE LOFTY LOGIC LOGIN LOOPY LOOSE LORRY LOSER ' +
+  'LOUSE LOUSY LOVER LOWER LOWLY LOYAL LUCID LUCKY LUMEN LUMPY LUNAR LUNCH LUNGE LUPUS ' +
+  'LURCH LURID LUSTY LYING LYMPH LYNCH LYRIC MACAW MACRO MADAM MADLY MAFIA MAGIC MAGMA ' +
+  'MAIZE MAJOR MAKER MAMBO MAMMA MANGA MANGE MANGO MANGY MANIA MANIC MANLY MANOR MAPLE ' +
+  'MARCH MARRY MARSH MASON MASSE MATCH MATEY MAUVE MAXIM MAYBE MAYOR MEALY MEANT MEATY ' +
+  'MEDAL MEDIA MEDIC MELEE MELON MERCY MERGE MERIT MERRY METAL METER METRO MICRO MIDGE ' +
+  'MIDST MIGHT MILKY MIMIC MINCE MINER MINIM MINOR MINTY MINUS MIRTH MISER MISSY MOCHA ' +
+  'MODAL MODEL MODEM MOGUL MOIST MOLAR MOLDY MONEY MONTH MOODY MOOSE MORAL MORPH MOSSY ' +
+  'MOTEL MOTIF MOTOR MOTTO MOULT MOUND MOUNT MOURN MOUSE MOUTH MOVER MOVIE MOWER MUCKY ' +
+  'MUDDY MULCH MUMMY MUNCH MURAL MURKY MUSHY MUSIC MUSKY MUSTY MYRRH NADIR NAIVE NANNY ' +
+  'NASAL NASTY NATAL NAVAL NAVEL NEEDY NEIGH NERDY NERVE NEVER NEWER NEWLY NICER NICHE ' +
+  'NIECE NIGHT NINJA NINNY NINTH NOBLE NOBLY NOISE NOISY NOMAD NOOSE NORTH NOSEY NOTCH ' +
+  'NOVEL NUDGE NURSE NUTTY NYLON NYMPH OAKEN OBESE OCCUR OCEAN OCTAL OCTET ODDER ODDLY ' +
+  'OFFER OFTEN OLDEN OLDER OLIVE OMBRE OMEGA ONION ONSET OPERA OPINE OPIUM OPTIC ORBIT ' +
+  'ORDER ORGAN OTHER OTTER OUGHT OUNCE OUTDO OUTER OUTGO OVARY OVATE OVERT OVOID OWING ' +
+  'OWNER OXIDE OZONE PADDY PAGAN PAINT PALER PALSY PANEL PANIC PANSY PAPAL PAPER PARER ' +
+  'PARKA PARRY PARSE PARTY PASTA PASTE PASTY PATCH PATIO PATSY PATTY PAUSE PAYEE PAYER ' +
+  'PEACE PEACH PEARL PECAN PEDAL PENAL PENCE PENNE PENNY PERCH PERIL PERKY PESKY PESTO ' +
+  'PETAL PETTY PHASE PHONE PHONY PHOTO PIANO PICKY PIECE PIETY PIGGY PILOT PINCH PINEY ' +
+  'PINKY PINTO PIPER PITCH PITHY PIVOT PIXEL PIXIE PIZZA PLACE PLAID PLAIN PLAIT PLANE ' +
+  'PLANK PLANT PLATE PLAZA PLEAD PLEAT PLIED PLIER PLUCK PLUMB PLUME PLUMP PLUNK PLUSH ' +
+  'POESY POINT POISE POKER POLAR POLKA POLYP POOCH POPPY PORCH POSER POSIT POSSE POUCH ' +
+  'POUND POUTY POWER PRANK PRAWN PREEN PRESS PRICE PRICK PRIDE PRIED PRIME PRIMO PRINT ' +
+  'PRIOR PRISM PRIVY PRIZE PROBE PRONE PRONG PROOF PROSE PROUD PROVE PROWL PROXY PRUNE ' +
+  'PSALM PUDGY PUFFY PULPY PULSE PUNCH PUPAL PUPIL PUPPY PUREE PURGE PURSE PUSHY PUTTY ' +
+  'PYGMY QUACK QUAIL QUAKE QUALM QUARK QUART QUASH QUASI QUEEN QUELL QUERY QUEST QUEUE ' +
+  'QUICK QUIET QUILL QUILT QUIRK QUITE QUOTA QUOTE RABBI RABID RACER RADAR RADII RADIO ' +
+  'RAINY RAISE RALLY RAMEN RANCH RANDY RANGE RAPID RARER RASPY RATIO RATTY RAVEN RAYON ' +
+  'RAZOR REACH REACT READY REALM REARM REBAR REBEL REBUT RECAP RECUR RECUT REEDY REFER ' +
+  'REFIT REGAL REHAB REIGN RELAX RELAY RELIC REMIT RENAL RENEW REPAY REPEL REPLY RERUN ' +
+  'RESET RESIN RETRO RETRY REUSE REVEL REVUE RHINO RHYME RIDER RIDGE RIFLE RIGHT RIGID ' +
+  'RIGOR RINSE RIPEN RIPER RISEN RISER RISKY RIVAL RIVER RIVET ROACH ROAST ROBIN ROBOT ' +
+  'ROCKY RODEO ROGER ROGUE ROOMY ROOST ROTOR ROUGE ROUGH ROUND ROUSE ROUTE ROVER ROWDY ' +
+  'ROWER ROYAL RUDDY RUDER RUGBY RULER RUMBA RUMOR RUPEE RURAL RUSTY SADLY SAFER SAINT ' +
+  'SALAD SALLY SALON SALSA SALTY SALVE SANDY SANER SAPPY SASSY SATIN SATYR SAUCE SAUCY ' +
+  'SAUNA SAUTE SAVOR SAVOY SAVVY SCALD SCALE SCALP SCALY SCAMP SCANT SCARE SCARF SCARY ' +
+  'SCENE SCENT SCION SCOFF SCOLD SCONE SCOOP SCOPE SCORE SCORN SCOUR SCOUT SCOWL SCRAM ' +
+  'SCRAP SCREE SCREW SCRUB SCRUM SCUBA SEDAN SEEDY SEGUE SEIZE SENSE SEPIA SERIF SERUM ' +
+  'SERVE SETUP SEVEN SEVER SEWER SHACK SHADE SHADY SHAFT SHAKE SHAKY SHALE SHALL SHAME ' +
+  'SHANK SHAPE SHARD SHARE SHARK SHARP SHAVE SHAWL SHEAR SHEEN SHEEP SHEER SHEET SHEIK ' +
+  'SHELF SHELL SHIED SHIFT SHINE SHINY SHIRE SHIRK SHIRT SHOAL SHOCK SHONE SHOOK SHOOT ' +
+  'SHORE SHORN SHORT SHOUT SHOVE SHOWN SHOWY SHRUB SHRUG SHUCK SHUNT SHUSH SHYLY SIEGE ' +
+  'SIEVE SIGHT SIGMA SILKY SILLY SINCE SINEW SINGE SIREN SIXTH SIXTY SKATE SKIER SKIFF ' +
+  'SKILL SKIMP SKIRT SKULK SKULL SKUNK SLACK SLAIN SLANG SLANT SLASH SLATE SLEEK SLEEP ' +
+  'SLEET SLEPT SLICE SLICK SLIDE SLIME SLIMY SLING SLINK SLOOP SLOPE SLOSH SLOTH SLUMP ' +
+  'SLUNG SLUNK SLURP SLUSH SLYLY SMACK SMALL SMART SMASH SMEAR SMELL SMELT SMILE SMIRK ' +
+  'SMITE SMITH SMOCK SMOKE SMOKY SMOTE SNACK SNAIL SNAKE SNAKY SNARE SNARL SNEAK SNEER ' +
+  'SNIDE SNIFF SNIPE SNOOP SNORE SNORT SNOUT SNOWY SNUCK SNUFF SOAPY SOBER SOGGY SOLAR ' +
+  'SOLID SOLVE SONAR SONIC SOOTH SOOTY SORRY SOUND SOUTH SOWER SPACE SPADE SPARE SPARK ' +
+  'SPASM SPAWN SPEAK SPEAR SPECK SPEED SPELL SPELT SPEND SPENT SPICE SPICY SPIED SPIEL ' +
+  'SPIKE SPIKY SPILL SPILT SPINE SPINY SPIRE SPITE SPLAT SPLIT SPOIL SPOKE SPOOF SPOOK ' +
+  'SPOOL SPOON SPORE SPORT SPOUT SPRAY SPREE SPRIG SPUNK SPURT SQUAD SQUAT STACK STAFF ' +
+  'STAGE STAID STAIN STAIR STAKE STALE STALK STALL STAMP STAND STARE STARK START STASH ' +
+  'STATE STAVE STEAD STEAK STEAL STEAM STEED STEEL STEEP STEER STEIN STERN STICK STIFF ' +
+  'STILL STILT STING STINK STINT STOCK STOIC STOKE STOLE STOMP STONE STONY STOOD STOOL ' +
+  'STOOP STORE STORK STORM STORY STOUT STOVE STRAP STRAW STRAY STRIP STRUT STUCK STUDY ' +
+  'STUFF STUMP STUNG STUNT STYLE SUAVE SUGAR SUING SUITE SULKY SULLY SUMAC SUNNY SUPER ' +
+  'SURER SURGE SUSHI SWAMI SWAMP SWARM SWASH SWATH SWEAR SWEAT SWEEP SWEET SWELL SWEPT ' +
+  'SWIFT SWILL SWINE SWING SWIRL SWISH SWOON SWOOP SWORD SWORE SWORN SWUNG SYRUP TABBY ' +
+  'TABLE TABOO TACIT TACKY TAFFY TAINT TAKEN TAKER TALLY TALON TAMER TANGO TANGY TAPER ' +
+  'TAPIR TARDY TAROT TASTE TASTY TATTY TAUNT TAWNY TEACH TEARY TEASE TEDDY TEETH TEMPO ' +
+  'TENET TENOR TENSE TENTH TEPEE TEPID TERRA TERSE THANK THEFT THEIR THEME THERE THESE ' +
+  'THETA THICK THIEF THIGH THING THINK THIRD THONG THORN THOSE THREE THREW THROB THROW ' +
+  'THRUM THUMB THUMP THYME TIARA TIBIA TIDAL TIGER TIGHT TILDE TIMER TIMID TIPSY TITAN ' +
+  'TITHE TITLE TOAST TODAY TODDY TOKEN TONAL TONGA TONIC TOOTH TOPAZ TOPIC TORCH TORSO ' +
+  'TORUS TOTAL TOTEM TOUCH TOUGH TOWEL TOWER TOXIC TOXIN TRACE TRACK TRACT TRADE TRAIL ' +
+  'TRAIN TRAIT TRAMP TRASH TRAWL TREAD TREAT TREND TRIAD TRIAL TRIBE TRICK TRIED TRIPE ' +
+  'TRITE TROLL TROOP TROPE TROUT TROVE TRUCE TRUCK TRUER TRULY TRUMP TRUNK TRUSS TRUST ' +
+  'TRUTH TUBAL TUBER TULIP TULLE TUMOR TUNIC TURBO TUTOR TWANG TWEAK TWEED TWEET TWICE ' +
+  'TWINE TWIRL TWIST TWIXT TYING UDDER ULCER ULTRA UMBRA UNCLE UNCUT UNDER UNDID UNDUE ' +
+  'UNFED UNFIT UNIFY UNION UNITE UNITY UNLIT UNMET UNSET UNTIE UNTIL UNZIP UPPER UPSET ' +
+  'URBAN USAGE USHER USING USUAL UTILE UTTER VAGUE VALET VALID VALOR VALUE VALVE VAPID ' +
+  'VAPOR VAULT VAUNT VEGAN VENOM VENUE VERGE VERSE VERSO VERVE VICAR VIDEO VIGIL VIGOR ' +
+  'VILLA VINYL VIOLA VIPER VIRAL VIRUS VISIT VISOR VISTA VITAL VIVID VIXEN VOCAL VODKA ' +
+  'VOGUE VOICE VOILA VOTER VOUCH VOWEL VYING WACKY WAFER WAGER WAGON WAIST WAIVE WALTZ ' +
+  'WARTY WASTE WATCH WATER WAVER WAXEN WEARY WEAVE WEDGE WEEDY WEIGH WEIRD WELCH WELSH ' +
+  'WHACK WHALE WHARF WHEAT WHEEL WHERE WHICH WHIFF WHILE WHINE WHINY WHIRL WHISK WHITE ' +
+  'WHOLE WHOOP WHOSE WIDEN WIDER WIDOW WIDTH WIELD WILLY WIMPY WINCE WINCH WINDY WISER ' +
+  'WISPY WITCH WITTY WOKEN WOMAN WOMEN WOODY WOOLY WOOZY WORDY WORLD WORRY WORSE WORST ' +
+  'WORTH WOULD WOUND WOVEN WRATH WREAK WRECK WREST WRING WRIST WRITE WRONG WROTE WRUNG ' +
+  'WRYLY YACHT YEARN YEAST YIELD YOUNG YOUTH ZEBRA ZESTY ZONAL'
+).split(' ');
+
+const EXTRA_VALID_WORDS = (
+  'ABETS ACHED ACHES ACIDS ACRES ACTED ADDED ADIEU AEONS AERIE AGERS AIDED AIRED ALOES ' +
+  'AMENS AMIDS AMINO ANTSY APING AREAS ARMED ASHES ASKED ASKER ATOMS AUNTS AURAS AUTOS ' +
+  'AXING AXLES BABES BACKS BAKES BALED BALES BALLS BALMS BANDS BANGS BANKS BARBS BARED ' +
+  'BARES BARKS BARNS BASED BASES BATED BATES BATHS BEADS BEAKS BEAMS BEANS BEARS BEATS ' +
+  'BEERS BEETS BELLS BELTS BENDS BERGS BESTS BETAS BIKES BILES BILLS BINDS BITES BLOBS ' +
+  'BLOTS BLOWS BLUES BLURS BOARS BOATS BODES BOILS BOLTS BOMBS BONDS BONES BOOKS BOOMS ' +
+  'BOOTS BORED BORES BOWED BOWLS BRAGS BRATS BREWS BRIMS BRITS BUCKS BUFFS BULBS BULKS ' +
+  'BULLS BUMPS BUNKS BURNS BURPS BURRS BUSES BUSTS BYTES CAFES CAGED CAGES CAKES CALLS ' +
+  'CALMS CAMPS CANES CAPES CARDS CARES CARPS CARTS CASED CASES CASTS CAVES CEDED CEDES ' +
+  'CELLS CENTS CHATS CHEFS CHEWS CHINS CHIPS CHOPS CITES CLADS CLAMS CLANS CLAPS CLAWS ' +
+  'CLAYS CLIPS CLODS CLOGS CLOTS CLUBS CLUES COATS CODED CODES COILS COINS COLDS COLTS ' +
+  'COMBS COMES CONES COOKS COOLS COPED COPES CORDS CORES CORKS CORNS COSTS COVES CRABS ' +
+  'CRAGS CRAMS CREES CRIBS CRIES CROCS CROPS CRUBS CUBED CUBES CUFFS CULLS CURBS CURED ' +
+  'CURES CURLS CUTER DAMNS DARED DARES DARNS DARTS DATED DATES DAWNS DAZED DAZES DEALS ' +
+  'DEANS DEARS DEBTS DECKS DEEDS DEEMS DEEPS DEERS DEFTS DELTS DEMOS DENTS DESKS DIALS ' +
+  'DICED DICES DICTS DIETS DIKES DIMES DINED DINES DINGS DIRKS DIRTS DISCS DISKS DIVAS ' +
+  'DIVED DIVES DOCKS DOERS DOLED DOLES DOLLS DOMES DOOMS DOORS DOPED DOPES DOSED DOSES ' +
+  'DOTED DOTES DOVES DOWNS DOZED DOZES DRAGS DRAMS DRIES DRIPS DROPS DRUBS DRUGS DRUMS ' +
+  'DUALS DUCKS DUCTS DUELS DUETS DULLS DUMPS DUNES DUNKS DUPED DUPES DUSKS DUSTS EARED ' +
+  'EARNS EASED EASES EAVES EDGED EDGES EDITS EMITS ENDED EUROS EVENS EVILS EXAMS EXITS ' +
+  'EXPOS FACED FACES FACTS FADED FADES FAILS FAIRS FAKES FALLS FAMES FANGS FARES FARMS ' +
+  'FASTS FATED FATES FAWNS FAXED FAXES FAZED FAZES FEARS FEATS FEEDS FEELS FELLS FELTS ' +
+  'FENDS FERNS FEUDS FILES FILLS FILMS FINDS FINED FINES FINKS FIRMS FISTS FIVED FIVES ' +
+  'FIXED FIXES FLAGS FLAPS FLATS FLAWS FLEAS FLEES FLIES FLIPS FLOBS FLOGS FLOPS FLOWS ' +
+  'FOALS FOAMS FOILS FOLDS FOLKS FONTS FOODS FOOLS FOOTS FORDS FORKS FORMS FORTS FOULS ' +
+  'FOWLS FOXED FOXES FRAYS FREES FRETS FROGS FUELS FUMED FUMES FUNDS FUSED FUSES GAINS ' +
+  'GALES GALLS GAMED GAMES GANGS GAPED GAPES GARBS GASES GASPS GATED GATES GAWKS GAZED ' +
+  'GAZES GEARS GEEKS GENES GERMS GIFTS GILDS GILLS GILTS GIRDS GIRLS GISTS GIVES GLADS ' +
+  'GLENS GLOWS GLUED GLUES GLUTS GNATS GOADS GOALS GOATS GOERS GOLDS GOLFS GONGS GOODS ' +
+  'GOOPS GORES GOWNS GRABS GRADS GRAMS GRIDS GRINS GRIPS GRITS GROGS GROWS GRUBS GULFS ' +
+  'GULLS GULPS GUNKS GUSTS HACKS HAILS HAIRS HALES HALLS HALTS HANDS HANGS HARKS HARMS ' +
+  'HARPS HARTS HATED HATES HAULS HAWKS HAZED HAZES HEADS HEALS HEAPS HEARS HEATS HEEDS ' +
+  'HEELS HELMS HELPS HERBS HERDS HEROS HICKS HIDES HIGHS HIKED HIKES HILLS HILTS HINDS ' +
+  'HINTS HIRED HIRES HOEDS HOLDS HOLES HOMES HONED HONES HONKS HOODS HOOFS HOOKS HOOPS ' +
+  'HOOTS HOPED HOPES HORNS HOSED HOSES HOSTS HULAS HULKS HULLS HUMPS HUNKS HUNTS HURTS ' +
+  'HUSKS HYMNS ICONS IDEAS IDLED IDLES IDOLS INCHS INFOS INKED IODIC IRKED IRONS ITEMS ' +
+  'JACKS JADES JAILS JAMBS JAPES JEERS JELLS JERKS JESTS JIBED JIBES JILTS JINKS JIVED ' +
+  'JIVES JOCKS JOHNS JOINS JOKED JOKES JOLTS JOWLS JUMPS JUNKS KEELS KEENS KEEPS KELPS ' +
+  'KERNS KETOS KICKS KILLS KILNS KILOS KILTS KINDS KINGS KINKS KITED KITES KNAGS KNAPS ' +
+  'KNITS KNOBS KNOTS KNOWS LACED LACES LACKS LADES LAIRS LAKES LAMBS LAMED LAMES LAMPS ' +
+  'LANDS LANES LARDS LARKS LASTS LATHS LAUDS LAVAS LAWNS LEADS LEAFS LEAKS LEANS LEAPS ' +
+  'LEEKS LEERS LEFTS LENDS LENTS LIARS LICKS LIENS LIFTS LIKED LIKES LIMBS LIMES LIMPS ' +
+  'LINED LINES LINKS LINTS LIONS LIRAS LISTS LITER LITRE LIVED LIVES LOADS LOAFS LOAMS ' +
+  'LOANS LOBES LOCKS LOFTS LOLLS LONGS LOOKS LOOMS LOONS LOOPS LOOTS LOPED LOPES LORDS ' +
+  'LORES LOSES LOTUS LOVED LOVES LOWED LULLS LUMPS LUNGS LURED LURES LURKS LUSTS LUTES ' +
+  'MACES MAIDS MAILS MAIMS MAINS MAKES MALES MALLS MALTS MAMAS MANES MANSE MARES MARKS ' +
+  'MARTS MASKS MASTS MATED MATES MAULS MAZES MEADS MEALS MEANS MEATS MEEDS MEETS MELDS ' +
+  'MELTS MEMOS MENDS MENUS MESAS MEWLS MICKS MIFFS MILDS MILES MILKS MILLS MIMES MINDS ' +
+  'MINED MINES MINIS MINKS MINTS MIRES MIRKS MISTS MITES MITTS MOANS MOATS MOCKS MODES ' +
+  'MOLDS MOLES MOLLS MOLTS MONKS MOODS MOONS MOORS MOOTS MOPED MOPES MORES MORNS MOSTS ' +
+  'MOTES MOTHS MOVED MOVES MOWED MUCKS MUFFS MULES MULLS MUMPS MUSES MUSTS MUTED MUTES ' +
+  'MYTHS NAILS NAMED NAMES NAPES NARDS NEARS NEATS NECKS NEEDS NEONS NERDS NESTS NEWTS ' +
+  'NICKS NINES NITER NODES NOELS NOOKS NOONS NORMS NOSES NOTED NOTES NOUNS NULLS NUMBS ' +
+  'OARED OATHS OBEYS OGRES OILED OILER OKAYS OMENS OMITS OOZED OOZES OPALS OPENS ORALS ' +
+  'ORCAS OUSTS OVALS OVENS OVERS PACED PACES PACKS PACTS PAGED PAGES PAILS PAINS PAIRS ' +
+  'PALES PALMS PALPS PANDS PANES PANGS PANTS PAPAS PARED PARES PARKS PARTS PASTS PATED ' +
+  'PATES PATHS PAULS PAVED PAVES PAWED PAWNS PAYED PEAKS PEALS PEARS PEATS PECKS PEEKS ' +
+  'PEELS PEEPS PEERS PELTS PENDS PEONS PERKS PERMS PESTS PETED PETES PICKS PIERS PIKES ' +
+  'PILED PILES PILLS PINES PINGS PINKS PINTS PIPED PIPES PITHS PLANS PLAYS PLEAS PLEBS ' +
+  'PLIES PLODS PLOPS PLOTS PLOWS PLOYS PLUGS PLUMS POEMS POETS POKED POKES POLES POLLS ' +
+  'POLOS POMPS PONDS PONES POOLS POPES PORES PORKS PORTS POSED POSES POSTS PRAMS PRAYS ' +
+  'PREPS PREYS PRIGS PRIMS PRODS PROFS PROGS PROMO PROMS PROPS PROWS PUFFS PULLS PULPS ' +
+  'PUMPS PUNKS PUNTS PUPAS PURRS QUADS QUIPS QUITS RACED RACES RACKS RAFTS RAGED RAGES ' +
+  'RAIDS RAILS RAINS RAKES RAMPS RANKS RANTS RARED RARES RASPS RATED RATES RAVED RAVES ' +
+  'RAYED RAZED RAZES READS REALS REAMS REAPS REARS REEDS REEFS REEKS REELS REINS RENDS ' +
+  'RENTS RESTO RESTS RIALS RICES RICKS RIDES RIFFS RIFTS RILES RILLS RIMES RINDS RINGS ' +
+  'RINKS RIOTS RIPED RIPES RISES RISKS RITES ROADS ROAMS ROANS ROARS ROATE ROBED ROBES ' +
+  'ROCKS ROILS ROLES ROLLS ROMPS ROOFS ROOKS ROOMS ROOTS ROPED ROPES ROSES ROTES ROUST ' +
+  'ROUTS ROVED ROVES ROWED RUFFS RUINS RULED RULES RUMPS RUNES RUNGS RUNTS RUSES RUSKS ' +
+  'RUSTS SACKS SAFES SAGES SAILS SAKES SALES SALTS SANDS SANES SATED SATES SAVED SAVES ' +
+  'SAWED SCABS SCADS SCAMS SCANS SCARS SCATS SCUMS SEALS SEAMS SEARS SEATS SECTS SEEDS ' +
+  'SEEKS SEEMS SEEPS SEERS SELLS SENDS SENTS SERFS SERVO SHADS SHAMS SHEDS SHIMS SHINS ' +
+  'SHIPS SHIVA SHODS SHOES SHOPS SHOTS SHOWS SHUNS SHUTS SICKS SIDES SIFTS SIGHS SIGNS ' +
+  'SILKS SILLS SILOS SILTS SINGS SINKS SIRES SITES SIZED SIZES SKEWS SKIDS SKIES SKIMS ' +
+  'SKINS SKIPS SKITS SLABS SLAMS SLAPS SLATS SLAYS SLEDS SLEWS SLIMS SLIPS SLITS SLOBS ' +
+  'SLOGS SLOPS SLOTS SLOWS SLUGS SLUMS SLURS SNAGS SNAPS SNIBS SNIPS SNITS SNOBS SNOWS ' +
+  'SNUBS SOAKS SOAPS SOARS SOCKS SODAS SOFAS SOILS SOLDS SOLES SOLOS SOMAS SONGS SOOTS ' +
+  'SORTS SOULS SOUPS SOURS SOWED SPANS SPARS SPATS SPAYS SPECS SPEWS SPINS SPITS SPOTS ' +
+  'SPURS STABS STAGS STARS STATS STAYS STEMS STEPS STEWS STIRS STOPS STOWS STUBS STUDS ' +
+  'STUNS STYED SUETS SUITS SULKS SUMPS SUNKS SURAS SURFS SWABS SWAGS SWAMS SWANS SWAPS ' +
+  'SWATS SWIGS SWIMS SWOBS TACKS TACOS TACTS TAILS TAKES TALES TALKS TALLS TAMED TAMES ' +
+  'TAMPS TANGS TANKS TAPED TAPES TARES TARNS TAROS TARPS TARTS TASKS TAXED TAXIS TEAMS ' +
+  'TEARS TECHS TEEMS TEENS TELLS TEMPS TENDS TENTS TERMS TESTS TEXTS THAWS THEWS THINS ' +
+  'THUDS THUGS TICKS TIDES TIERS TIKES TILES TILLS TILTS TIMED TIMES TINES TINGS TINTS ' +
+  'TIRED TIRES TOADS TOGAS TOILS TOKED TOKES TOLDS TOLLS TOMBS TOMES TONED TONES TONGS ' +
+  'TOOLS TOPED TOPES TORES TORNS TORTS TOSES TOTED TOTES TOURS TOUTS TOWED TOWNS TOYED ' +
+  'TRAMS TRAPS TRAYS TREES TREKS TRIMS TRIOS TRIPS TRODS TROTS TROWS TRUES TUBAS TUBED ' +
+  'TUBES TUCKS TUFTS TUNED TUNES TURFS TURNS TUTUS TWIGS TWINS TWITS TYPOS UNITS UPPED ' +
+  'URGED URGES USERS VAILS VALES VANES VAPES VASES VASTS VEALS VEERS VEILS VEINS VENDS ' +
+  'VENTS VERBS VESTS VEXED VEXES VIALS VIBES VICES VIEWS VILES VINES VISAS VOIDS VOLTS ' +
+  'VOTED VOTES VOWED WADED WADES WAFFS WAFTS WAGED WAGES WAIFS WAILS WAITS WAKED WAKES ' +
+  'WALKS WALLS WANDS WANED WANES WANTS WARDS WARES WARMS WARNS WARPS WARTS WASPS WAVED ' +
+  'WAVES WAXED WAXES WEALS WEANS WEARS WEEDS WEEKS WEEPS WEIRS WELDS WELLS WELTS WENDS ' +
+  'WESTS WHAMS WHATS WHEWS WHIGS WHIMS WHIPS WHIRS WHITS WICKS WILDS WILES WILLS WILTS ' +
+  'WINDS WINED WINES WINGS WINKS WIPED WIPES WIRED WIRES WIVES WOADS WOLFS WOMBS WONKS ' +
+  'WOODS WOOFS WOOLS WORDS WORKS WORMS WORTS WRAPS WRENS WRITS YACKS YANKS YARDS YARNS ' +
+  'YAWNS YELLS YELPS YOGIS YOKED YOKES YOLKS ZEROS ZESTS ZINCS ZINGY ZONED ZONES ZOOMS'
+).split(' ');
+
+const ANSWER_SET = new Set(ANSWER_WORDS);
+const VALID_SET = new Set([...ANSWER_WORDS, ...EXTRA_VALID_WORDS]);
+
+if (typeof module !== 'undefined') {
+  module.exports = { ANSWER_WORDS, EXTRA_VALID_WORDS, ANSWER_SET, VALID_SET };
+}
+</script>
+<script>
+'use strict';
+
+// Defensive error escape hatch so unexpected runtime errors never leave a dead screen.
+(() => {
+  const showError = () => {
+    const banner = document.getElementById('errorBanner');
+    if (banner) banner.hidden = false;
+  };
+  window.addEventListener('error', showError);
+  window.addEventListener('unhandledrejection', showError);
+})();
+
+const el = id => document.getElementById(id);
+const STORAGE_LANG_KEY = 'word-guess-daily.language';
+const STORAGE_STATE_KEY = 'word-guess-daily.state.v1';
+const SCHEMA_VERSION = 1;
+const WORD_LEN = 5;
+const MAX_ROWS = 6;
+const MAX_STREAK_HISTORY = 30;
+const PUBLIC_URL = 'https://peterkuo.github.io/word-guess-daily/';
+const EPOCH_DATE = [2026, 0, 1]; // 2026-01-01 = Daily #001
+const STARTER_SAMPLE = 'CRANE';
+
+const KEY_ROWS = [
+  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+  ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK']
+];
+
+const RANK = { absent: 1, present: 2, correct: 3 };
+
+// Deterministic PRNG & shuffle so every player worldwide gets the exact same daily word.
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const DAILY_ORDER = (() => {
+  const list = ANSWER_WORDS.slice();
+  const rng = mulberry32(20260101);
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+})();
+
+function getTodayInfo(now = new Date()) {
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const d = now.getDate();
+  const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const epochUtc = Date.UTC(EPOCH_DATE[0], EPOCH_DATE[1], EPOCH_DATE[2]);
+  const todayUtc = Date.UTC(y, m, d);
+  const diffDays = Math.floor((todayUtc - epochUtc) / 86400000);
+  const dayNumber = Math.max(1, diffDays + 1);
+  const wordIndex = ((diffDays % DAILY_ORDER.length) + DAILY_ORDER.length) % DAILY_ORDER.length;
+  return { key, dayNumber, answer: DAILY_ORDER[wordIndex] };
+}
+
+// Standard two-pass Wordle evaluation handling duplicate letters accurately.
+function evaluateGuess(guess, answer) {
+  const result = Array(WORD_LEN).fill('absent');
+  const counts = Object.create(null);
+  for (let i = 0; i < WORD_LEN; i++) {
+    const ch = answer[i];
+    if (guess[i] === ch) result[i] = 'correct';
+    else counts[ch] = (counts[ch] || 0) + 1;
+  }
+  for (let i = 0; i < WORD_LEN; i++) {
+    if (result[i] === 'correct') continue;
+    const ch = guess[i];
+    if (counts[ch] > 0) {
+      result[i] = 'present';
+      counts[ch]--;
+    }
+  }
+  return result;
+}
+
+function emptyStats() {
+  return {
+    played: 0,
+    wins: 0,
+    streak: 0,
+    maxStreak: 0,
+    dist: [0, 0, 0, 0, 0, 0],
+    streakHistory: [],
+    lastDailyCompleted: ''
+  };
+}
+
+function newBoard(answer, dayKey = '', dayNumber = 0) {
+  return {
+    answer,
+    dayKey,
+    dayNumber,
+    guesses: [],
+    current: '',
+    status: 'playing' // 'playing' | 'won' | 'lost'
+  };
+}
+
+function pickPracticeWord(recent = []) {
+  const skip = new Set(recent.slice(-100));
+  const pool = ANSWER_WORDS.filter(w => !skip.has(w));
+  const wordPool = pool.length ? pool : ANSWER_WORDS;
+  return wordPool[Math.floor(Math.random() * wordPool.length)];
+}
+
+function defaultState() {
+  const today = getTodayInfo();
+  const practiceAnswer = pickPracticeWord([]);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    prefs: {
+      contrast: false,
+      hard: false,
+      strict: true
+    },
+    daily: newBoard(today.answer, today.key, today.dayNumber),
+    practice: newBoard(practiceAnswer, '', 0),
+    recentPractice: [practiceAnswer],
+    stats: {
+      daily: emptyStats(),
+      practice: emptyStats()
+    }
+  };
+}
+
+function sanitizeBoard(raw, fallback) {
+  if (!raw || typeof raw !== 'object') return fallback;
+  const answer = typeof raw.answer === 'string' && /^[A-Z]{5}$/.test(raw.answer) ? raw.answer : fallback.answer;
+  const guesses = Array.isArray(raw.guesses)
+    ? raw.guesses.filter(g => typeof g === 'string' && /^[A-Z]{5}$/.test(g)).slice(0, MAX_ROWS)
+    : [];
+  const current = typeof raw.current === 'string' ? raw.current.toUpperCase().replace(/[^A-Z]/g, '').slice(0, WORD_LEN) : '';
+  const status = ['playing', 'won', 'lost'].includes(raw.status) ? raw.status : 'playing';
+  return {
+    answer,
+    dayKey: typeof raw.dayKey === 'string' ? raw.dayKey : fallback.dayKey,
+    dayNumber: Number.isInteger(raw.dayNumber) ? raw.dayNumber : fallback.dayNumber,
+    guesses,
+    current,
+    status
+  };
+}
+
+function sanitizeStats(raw) {
+  const base = emptyStats();
+  if (!raw || typeof raw !== 'object') return base;
+  base.played = Number.isInteger(raw.played) && raw.played >= 0 ? raw.played : 0;
+  base.wins = Number.isInteger(raw.wins) && raw.wins >= 0 ? raw.wins : 0;
+  base.streak = Number.isInteger(raw.streak) && raw.streak >= 0 ? raw.streak : 0;
+  base.maxStreak = Number.isInteger(raw.maxStreak) && raw.maxStreak >= 0 ? raw.maxStreak : 0;
+  if (Array.isArray(raw.dist) && raw.dist.length === MAX_ROWS) {
+    base.dist = raw.dist.map(n => (Number.isInteger(n) && n >= 0 ? n : 0));
+  }
+  if (Array.isArray(raw.streakHistory)) {
+    base.streakHistory = raw.streakHistory
+      .filter(n => Number.isInteger(n) && n >= 0)
+      .slice(-MAX_STREAK_HISTORY);
+  }
+  base.lastDailyCompleted = typeof raw.lastDailyCompleted === 'string' ? raw.lastDailyCompleted : '';
+  return base;
+}
+
+function loadState() {
+  const fallback = defaultState();
+  try {
+    const rawText = localStorage.getItem(STORAGE_STATE_KEY);
+    if (!rawText) return fallback;
+    const raw = JSON.parse(rawText);
+    if (!raw || typeof raw !== 'object' || raw.schemaVersion !== SCHEMA_VERSION) return fallback;
+    const merged = {
+      schemaVersion: SCHEMA_VERSION,
+      prefs: {
+        contrast: Boolean(raw.prefs?.contrast),
+        hard: Boolean(raw.prefs?.hard),
+        strict: raw.prefs?.strict !== false
+      },
+      daily: sanitizeBoard(raw.daily, fallback.daily),
+      practice: sanitizeBoard(raw.practice, fallback.practice),
+      recentPractice: Array.isArray(raw.recentPractice)
+        ? raw.recentPractice.filter(w => typeof w === 'string' && /^[A-Z]{5}$/.test(w)).slice(-100)
+        : fallback.recentPractice,
+      stats: {
+        daily: sanitizeStats(raw.stats?.daily),
+        practice: sanitizeStats(raw.stats?.practice)
+      }
+    };
+    const today = getTodayInfo();
+    if (merged.daily.dayKey !== today.key) {
+      merged.daily = newBoard(today.answer, today.key, today.dayNumber);
+    }
+    return merged;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+// Language setup following languages.md strict primary-language priority.
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(STORAGE_LANG_KEY)); } catch {}
+const activeLang = () => choice || detectLanguage(navigator.languages, navigator.language);
+const t = key => (messages[activeLang()] || messages.en)[key] || messages.en[key] || key;
+
+function renderRichText(node, text) {
+  node.textContent = '';
+  const parts = String(text).split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+let state = loadState();
+let mode = 'daily';
+let statsTab = 'daily';
+let animating = false;
+let toastTimer = null;
+let countdownTimer = null;
+let giveUpConfirmTimer = null;
+let resetConfirmTimer = null;
+
+// Build DOM refs
+const language = el('language');
+const helpDialog = el('helpDialog');
+const statsDialog = el('statsDialog');
+const boardEl = el('board');
+const keyboardEl = el('keyboard');
+
+el('version').textContent = RELEASE + ' · Beta';
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+// Build 6x5 tiles once to keep DOM stable with zero flicker.
+const tileNodes = [];
+const rowNodes = [];
+for (let r = 0; r < MAX_ROWS; r++) {
+  const row = document.createElement('div');
+  row.className = 'board-row';
+  row.setAttribute('role', 'row');
+  const rowTiles = [];
+  for (let c = 0; c < WORD_LEN; c++) {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.setAttribute('role', 'gridcell');
+    row.append(tile);
+    rowTiles.push(tile);
+  }
+  boardEl.append(row);
+  rowNodes.push(row);
+  tileNodes.push(rowTiles);
+}
+
+// Build QWERTY keyboard once.
+const keyButtons = new Map();
+for (let ri = 0; ri < KEY_ROWS.length; ri++) {
+  const rowEl = document.createElement('div');
+  rowEl.className = ri === 1 ? 'kb-row indent' : 'kb-row';
+  for (const code of KEY_ROWS[ri]) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = code.length > 1 ? 'key wide' : 'key';
+    btn.dataset.key = code;
+    if (code === 'BACK') {
+      btn.textContent = '⌫';
+      btn.setAttribute('aria-label', 'Delete');
+    } else if (code === 'ENTER') {
+      btn.textContent = 'ENTER';
+    } else {
+      btn.textContent = code;
+    }
+    btn.addEventListener('click', () => handleKey(code));
+    rowEl.append(btn);
+    keyButtons.set(code, btn);
+  }
+  keyboardEl.append(rowEl);
+}
+
+function showToast(msg, duration = 1800) {
+  const toast = el('toast');
+  const starter = el('starterBar');
+  clearTimeout(toastTimer);
+  toast.textContent = msg;
+  toast.hidden = false;
+  starter.hidden = true;
+  if (duration > 0) {
+    toastTimer = setTimeout(() => {
+      toast.hidden = true;
+      updateStarterBar();
+    }, duration);
+  }
+}
+
+function updateStarterBar() {
+  const board = state[mode];
+  const toast = el('toast');
+  const starter = el('starterBar');
+  starter.hidden = !toast.hidden || board.status !== 'playing' || board.guesses.length > 0 || board.current.length > 0;
+}
+
+function applyThemePrefs() {
+  document.documentElement.dataset.contrast = state.prefs.contrast ? 'high' : 'normal';
+  el('prefContrast').checked = state.prefs.contrast;
+  el('prefHard').checked = state.prefs.hard;
+  el('prefStrict').checked = state.prefs.strict;
+}
+
+function computeKeyStates(board) {
+  const map = Object.create(null);
+  for (const guess of board.guesses) {
+    const evals = evaluateGuess(guess, board.answer);
+    for (let i = 0; i < WORD_LEN; i++) {
+      const ch = guess[i];
+      const next = evals[i];
+      if (!map[ch] || RANK[next] > RANK[map[ch]]) map[ch] = next;
+    }
+  }
+  return map;
+}
+
+function renderBoard(skipKeyboard = false) {
+  const board = state[mode];
+  for (let r = 0; r < MAX_ROWS; r++) {
+    rowNodes[r].classList.remove('shake');
+    const isSubmitted = r < board.guesses.length;
+    const isActive = r === board.guesses.length && board.status === 'playing';
+    const word = isSubmitted ? board.guesses[r] : (isActive ? board.current : '');
+    const evals = isSubmitted ? evaluateGuess(word, board.answer) : null;
+    for (let c = 0; c < WORD_LEN; c++) {
+      const tile = tileNodes[r][c];
+      const ch = word[c] || '';
+      tile.textContent = ch;
+      tile.className = 'tile';
+      if (evals) {
+        tile.classList.add(evals[c]);
+        const labelKey = evals[c] === 'correct' ? 'stateCorrect' : evals[c] === 'present' ? 'statePresent' : 'stateAbsent';
+        tile.setAttribute('aria-label', `${ch}, ${t(labelKey)}`);
+      } else if (ch) {
+        tile.classList.add('filled');
+        tile.setAttribute('aria-label', ch);
+      } else {
+        tile.setAttribute('aria-label', t('stateEmpty'));
+      }
+    }
+  }
+  if (!skipKeyboard) renderKeyboard(board);
+  renderSubbar();
+  updateStarterBar();
+}
+
+function renderKeyboard(board = state[mode]) {
+  const map = computeKeyStates(board);
+  for (const [code, btn] of keyButtons) {
+    if (code.length > 1) continue;
+    btn.className = 'key';
+    if (map[code]) btn.classList.add(map[code]);
+  }
+}
+
+function renderSubbar() {
+  const board = state[mode];
+  el('modeDaily').setAttribute('aria-selected', String(mode === 'daily'));
+  el('modePractice').setAttribute('aria-selected', String(mode === 'practice'));
+  el('puzzleBadge').textContent = mode === 'daily'
+    ? t('puzzleDaily').replace('{n}', String(board.dayNumber).padStart(3, '0'))
+    : t('puzzlePractice');
+  const finished = board.status !== 'playing';
+  el('quickShareBtn').hidden = !finished;
+  el('quickNextBtn').hidden = !(mode === 'practice' && finished);
+  const canGiveUp = mode === 'practice' && board.status === 'playing' && board.guesses.length > 0;
+  el('giveUpBtn').hidden = !canGiveUp;
+  if (!giveUpConfirmTimer) {
+    el('giveUpBtn').textContent = t('giveUp');
+    el('giveUpBtn').classList.remove('confirming');
+  }
+}
+
+function checkHardMode(guess, board) {
+  for (const prev of board.guesses) {
+    const evals = evaluateGuess(prev, board.answer);
+    for (let i = 0; i < WORD_LEN; i++) {
+      if (evals[i] === 'correct' && guess[i] !== prev[i]) {
+        return t('toastHardCorrect').replace('{pos}', String(i + 1)).replace('{letter}', prev[i]);
+      }
+    }
+    for (let i = 0; i < WORD_LEN; i++) {
+      if (evals[i] === 'present' && !guess.includes(prev[i])) {
+        return t('toastHardPresent').replace('{letter}', prev[i]);
+      }
+    }
+  }
+  return '';
+}
+
+function shakeRow(rowIndex) {
+  const row = rowNodes[rowIndex];
+  if (!row) return;
+  row.classList.remove('shake');
+  void row.offsetWidth;
+  row.classList.add('shake');
+}
+
+function recordOutcome(targetMode, won, guessCount) {
+  const board = state[targetMode];
+  const s = state.stats[targetMode];
+  if (targetMode === 'daily') {
+    if (s.lastDailyCompleted === board.dayKey) return;
+    s.lastDailyCompleted = board.dayKey;
+  }
+  s.played++;
+  if (won) {
+    s.wins++;
+    s.streak++;
+    if (s.streak > s.maxStreak) s.maxStreak = s.streak;
+    if (guessCount >= 1 && guessCount <= MAX_ROWS) s.dist[guessCount - 1]++;
+  } else {
+    s.streak = 0;
+  }
+  s.streakHistory.push(s.streak);
+  if (s.streakHistory.length > MAX_STREAK_HISTORY) {
+    s.streakHistory = s.streakHistory.slice(-MAX_STREAK_HISTORY);
+  }
+}
+
+function buildShareText(targetMode = mode) {
+  const board = state[targetMode];
+  const score = board.status === 'won' ? `${board.guesses.length}/${MAX_ROWS}` : `X/${MAX_ROWS}`;
+  const header = targetMode === 'daily'
+    ? `Word Guess Daily #${String(board.dayNumber).padStart(3, '0')} ${score}${state.prefs.hard ? '*' : ''}`
+    : `Word Guess Practice ${score}${state.prefs.hard ? '*' : ''}`;
+  const squares = state.prefs.contrast
+    ? { correct: '🟧', present: '🟦', absent: '⬜' }
+    : { correct: '🟩', present: '🟨', absent: '⬜' };
+  const grid = board.guesses.map(g => evaluateGuess(g, board.answer).map(s => squares[s]).join('')).join('\n');
+  return `${header}\n\n${grid}\n\n${PUBLIC_URL}`;
+}
+
+async function copyShare(targetMode = mode) {
+  const board = state[targetMode];
+  if (board.status === 'playing') {
+    showToast(t('toastNothingToShare'));
+    return;
+  }
+  const text = buildShareText(targetMode);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      throw Error('clipboard-unavailable');
+    }
+    showToast(t('toastCopied'));
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (!ok) throw Error('execCommand-failed');
+      showToast(t('toastCopied'));
+    } catch {
+      showToast(t('toastCopyFail'), 2600);
+      openStats(targetMode);
+    }
+  }
+}
+
+function submitGuess() {
+  const board = state[mode];
+  if (board.status !== 'playing' || animating) return;
+  const guess = board.current;
+  const rowIndex = board.guesses.length;
+  if (guess.length < WORD_LEN) {
+    shakeRow(rowIndex);
+    showToast(t('toastNotEnough'));
+    return;
+  }
+  if (state.prefs.strict && !VALID_SET.has(guess)) {
+    shakeRow(rowIndex);
+    showToast(t('toastNotInList'));
+    return;
+  }
+  if (state.prefs.hard) {
+    const violation = checkHardMode(guess, board);
+    if (violation) {
+      shakeRow(rowIndex);
+      showToast(violation);
+      return;
+    }
+  }
+
+  const evals = evaluateGuess(guess, board.answer);
+  board.guesses.push(guess);
+  board.current = '';
+  const won = guess === board.answer;
+  const lost = !won && board.guesses.length >= MAX_ROWS;
+  if (won || lost) {
+    board.status = won ? 'won' : 'lost';
+    recordOutcome(mode, won, board.guesses.length);
+  }
+  saveState();
+  updateStarterBar();
+
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) {
+    renderBoard(false);
+    finishSubmitFeedback(won, lost, rowIndex, board.guesses.length);
+    return;
+  }
+
+  animating = true;
+  const step = 120;
+  for (let c = 0; c < WORD_LEN; c++) {
+    const tile = tileNodes[rowIndex][c];
+    tile.textContent = guess[c];
+    setTimeout(() => {
+      tile.classList.add('flip');
+      setTimeout(() => {
+        tile.classList.remove('filled');
+        tile.classList.add(evals[c]);
+        const labelKey = evals[c] === 'correct' ? 'stateCorrect' : evals[c] === 'present' ? 'statePresent' : 'stateAbsent';
+        tile.setAttribute('aria-label', `${guess[c]}, ${t(labelKey)}`);
+      }, 220);
+    }, c * step);
+  }
+
+  const revealDone = WORD_LEN * step + 420;
+  setTimeout(() => {
+    animating = false;
+    renderKeyboard(board);
+    renderSubbar();
+    finishSubmitFeedback(won, lost, rowIndex, board.guesses.length);
+  }, revealDone);
+}
+
+function finishSubmitFeedback(won, lost, rowIndex, guessCount) {
+  if (won) {
+    showToast(t('win' + guessCount), 2200);
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduceMotion) {
+      for (let c = 0; c < WORD_LEN; c++) {
+        setTimeout(() => tileNodes[rowIndex][c].classList.add('bounce'), c * 75);
+      }
+    }
+    setTimeout(() => openStats(mode), reduceMotion ? 320 : 950);
+  } else if (lost) {
+    showToast(`${t('losePrefix')} ${state[mode].answer}`, 3000);
+    setTimeout(() => openStats(mode), 900);
+  }
+}
+
+function handleKey(code) {
+  if (animating) return;
+  const board = state[mode];
+  if (board.status !== 'playing') {
+    if (code === 'ENTER' && mode === 'practice') startNextPractice();
+    return;
+  }
+  if (code === 'ENTER') {
+    submitGuess();
+  } else if (code === 'BACK') {
+    if (board.current.length > 0) {
+      board.current = board.current.slice(0, -1);
+      saveState();
+      renderBoard(true);
+    }
+  } else if (/^[A-Z]$/.test(code) && board.current.length < WORD_LEN) {
+    const col = board.current.length;
+    const row = board.guesses.length;
+    board.current += code;
+    saveState();
+    renderBoard(true);
+    const tile = tileNodes[row]?.[col];
+    if (tile) {
+      tile.classList.remove('pop');
+      void tile.offsetWidth;
+      tile.classList.add('pop');
+    }
+  }
+}
+
+function startNextPractice() {
+  const next = pickPracticeWord(state.recentPractice);
+  state.practice = newBoard(next, '', 0);
+  state.recentPractice.push(next);
+  if (state.recentPractice.length > 100) state.recentPractice = state.recentPractice.slice(-100);
+  saveState();
+  mode = 'practice';
+  if (statsDialog.open) statsDialog.close();
+  renderBoard(false);
+  showToast(t('toastNewPractice'), 1400);
+}
+
+function switchMode(nextMode) {
+  if (animating || mode === nextMode) return;
+  mode = nextMode;
+  clearTimeout(giveUpConfirmTimer);
+  giveUpConfirmTimer = null;
+  if (mode === 'daily') {
+    const today = getTodayInfo();
+    if (state.daily.dayKey !== today.key) {
+      state.daily = newBoard(today.answer, today.key, today.dayNumber);
+      saveState();
+    }
+  }
+  renderBoard(false);
+}
+
+function renderStreakCurve(history) {
+  const wrap = el('curveWrap');
+  wrap.textContent = '';
+  el('curveHeading').textContent = t('curveTitle').replace('{n}', String(MAX_STREAK_HISTORY));
+  if (!history.length) {
+    const p = document.createElement('p');
+    p.className = 'curve-empty';
+    p.textContent = t('curveEmpty');
+    wrap.append(p);
+    return;
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const w = 320;
+  const h = 86;
+  const padX = 10;
+  const padY = 12;
+  const maxVal = Math.max(1, ...history);
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', el('curveHeading').textContent);
+
+  const pts = history.map((val, i) => {
+    const x = history.length === 1 ? w / 2 : padX + (i / (history.length - 1)) * (w - padX * 2);
+    const y = h - padY - (val / maxVal) * (h - padY * 2);
+    return [x, y];
+  });
+
+  // Subtle baseline
+  const base = document.createElementNS(ns, 'line');
+  base.setAttribute('x1', String(padX));
+  base.setAttribute('x2', String(w - padX));
+  base.setAttribute('y1', String(h - padY));
+  base.setAttribute('y2', String(h - padY));
+  base.setAttribute('stroke', 'var(--line-strong)');
+  base.setAttribute('stroke-width', '1');
+  svg.append(base);
+
+  if (pts.length > 1) {
+    const areaD = `M ${pts[0][0].toFixed(1)} ${(h - padY).toFixed(1)} ` +
+      pts.map(([x, y]) => `L ${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') +
+      ` L ${pts.at(-1)[0].toFixed(1)} ${(h - padY).toFixed(1)} Z`;
+    const area = document.createElementNS(ns, 'path');
+    area.setAttribute('d', areaD);
+    area.setAttribute('fill', 'var(--correct)');
+    area.setAttribute('opacity', '0.18');
+    svg.append(area);
+
+    const line = document.createElementNS(ns, 'polyline');
+    line.setAttribute('fill', 'none');
+    line.setAttribute('stroke', 'var(--correct)');
+    line.setAttribute('stroke-width', '2.4');
+    line.setAttribute('stroke-linejoin', 'round');
+    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('points', pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '));
+    svg.append(line);
+  }
+
+  for (let i = 0; i < pts.length; i++) {
+    const dot = document.createElementNS(ns, 'circle');
+    dot.setAttribute('cx', pts[i][0].toFixed(1));
+    dot.setAttribute('cy', pts[i][1].toFixed(1));
+    dot.setAttribute('r', i === pts.length - 1 ? '4' : '2.4');
+    dot.setAttribute('fill', history[i] > 0 ? 'var(--correct)' : 'var(--absent)');
+    svg.append(dot);
+  }
+
+  const maxLabel = document.createElementNS(ns, 'text');
+  maxLabel.setAttribute('x', String(padX));
+  maxLabel.setAttribute('y', '11');
+  maxLabel.setAttribute('font-size', '10');
+  maxLabel.setAttribute('fill', 'var(--ink-soft)');
+  maxLabel.textContent = String(maxVal);
+  svg.append(maxLabel);
+
+  wrap.append(svg);
+}
+
+function updateCountdown() {
+  const now = new Date();
+  const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const diff = Math.max(0, Math.floor((nextMidnight - now) / 1000));
+  const hh = String(Math.floor(diff / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+  const ss = String(diff % 60).padStart(2, '0');
+  el('countdown').textContent = `${hh}:${mm}:${ss}`;
+}
+
+function renderStatsDialog() {
+  const board = state[statsTab];
+  const s = state.stats[statsTab];
+  el('statsTabDaily').setAttribute('aria-selected', String(statsTab === 'daily'));
+  el('statsTabPractice').setAttribute('aria-selected', String(statsTab === 'practice'));
+
+  el('statPlayed').textContent = String(s.played);
+  el('statWinRate').textContent = s.played ? String(Math.round((s.wins / s.played) * 100)) : '0';
+  el('statStreak').textContent = String(s.streak);
+  el('statMaxStreak').textContent = String(s.maxStreak);
+
+  const distChart = el('distChart');
+  distChart.textContent = '';
+  const maxDist = Math.max(1, ...s.dist);
+  const highlightIdx = board.status === 'won' ? board.guesses.length - 1 : -1;
+  for (let i = 0; i < MAX_ROWS; i++) {
+    const row = document.createElement('div');
+    row.className = 'dist-row';
+    const num = document.createElement('span');
+    num.className = 'dist-num';
+    num.textContent = String(i + 1);
+    const track = document.createElement('div');
+    track.className = 'dist-track';
+    const bar = document.createElement('div');
+    bar.className = i === highlightIdx ? 'dist-bar highlight' : 'dist-bar';
+    const pct = s.dist[i] ? Math.max(10, Math.round((s.dist[i] / maxDist) * 100)) : 0;
+    bar.style.width = `${Math.max(10, pct)}%`;
+    bar.textContent = String(s.dist[i]);
+    track.append(bar);
+    row.append(num, track);
+    distChart.append(row);
+  }
+
+  renderStreakCurve(s.streakHistory);
+
+  const roundBox = el('roundResult');
+  const finished = board.status !== 'playing';
+  roundBox.hidden = !finished;
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+
+  if (finished) {
+    el('resultMessage').textContent = board.status === 'won'
+      ? t('win' + board.guesses.length)
+      : t('losePrefix') + ' ' + board.answer;
+    el('answerReveal').hidden = false;
+    el('answerWord').textContent = board.answer;
+    el('dictLink').setAttribute('href', 'https://dictionary.cambridge.org/dictionary/english/' + board.answer.toLowerCase());
+    el('sharePreview').textContent = buildShareText(statsTab);
+    el('nextPracticeBtn').hidden = statsTab !== 'practice';
+    el('countdownBox').hidden = statsTab !== 'daily';
+    if (statsTab === 'daily') {
+      updateCountdown();
+      countdownTimer = setInterval(updateCountdown, 1000);
+    }
+  }
+}
+
+function openStats(tab = mode) {
+  statsTab = tab;
+  renderStatsDialog();
+  if (!statsDialog.open) statsDialog.showModal();
+}
+
+function translate() {
+  const code = activeLang();
+  const dict = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appTitle;
+  language.options[0].textContent = dict.auto;
+  language.value = choice || 'auto';
+  el('language').setAttribute('aria-label', dict.language);
+  el('help').setAttribute('aria-label', dict.help);
+  el('statsBtn').setAttribute('aria-label', dict.stats);
+  el('close').setAttribute('aria-label', dict.close);
+  el('closeStats').setAttribute('aria-label', dict.close);
+  el('moreAppsLink').setAttribute('href', 'https://peterkuo.github.io/webApps/');
+  el('moreAppsLink').setAttribute('aria-label', dict.moreAppsLabel);
+  boardEl.setAttribute('aria-label', dict.boardLabel);
+  keyboardEl.setAttribute('aria-label', dict.keyboardLabel);
+  keyButtons.get('ENTER').textContent = dict.enter;
+  keyButtons.get('BACK').setAttribute('aria-label', dict.backspace);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    node.textContent = dict[node.dataset.text] || messages.en[node.dataset.text] || '';
+  }
+  for (const node of document.querySelectorAll('[data-rich]')) {
+    renderRichText(node, dict[node.dataset.rich] || messages.en[node.dataset.rich] || '');
+  }
+  renderBoard(false);
+  if (statsDialog.open) renderStatsDialog();
+}
+
+// Event bindings
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(STORAGE_LANG_KEY, choice);
+    else localStorage.removeItem(STORAGE_LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+el('modeDaily').onclick = () => switchMode('daily');
+el('modePractice').onclick = () => switchMode('practice');
+el('statsBtn').onclick = () => openStats(mode);
+el('help').onclick = () => helpDialog.showModal();
+el('statsTabDaily').onclick = () => { statsTab = 'daily'; renderStatsDialog(); };
+el('statsTabPractice').onclick = () => { statsTab = 'practice'; renderStatsDialog(); };
+el('shareBtn').onclick = () => copyShare(statsTab);
+el('quickShareBtn').onclick = () => copyShare(mode);
+el('nextPracticeBtn').onclick = () => startNextPractice();
+el('quickNextBtn').onclick = () => startNextPractice();
+el('errorReloadBtn').onclick = () => {
+  el('errorBanner').hidden = true;
+  animating = false;
+  state = loadState();
+  applyThemePrefs();
+  renderBoard(false);
+};
+
+el('sampleBtn').onclick = () => {
+  const board = state[mode];
+  if (board.status !== 'playing' || board.guesses.length > 0 || animating) return;
+  board.current = STARTER_SAMPLE;
+  saveState();
+  renderBoard(true);
+};
+
+el('giveUpBtn').onclick = () => {
+  const board = state.practice;
+  if (mode !== 'practice' || board.status !== 'playing' || animating) return;
+  if (!giveUpConfirmTimer) {
+    el('giveUpBtn').textContent = t('confirmGiveUp');
+    el('giveUpBtn').classList.add('confirming');
+    giveUpConfirmTimer = setTimeout(() => {
+      giveUpConfirmTimer = null;
+      renderSubbar();
+    }, 3500);
+    return;
+  }
+  clearTimeout(giveUpConfirmTimer);
+  giveUpConfirmTimer = null;
+  board.status = 'lost';
+  recordOutcome('practice', false, 0);
+  saveState();
+  renderBoard(false);
+  openStats('practice');
+};
+
+el('prefContrast').onchange = e => {
+  state.prefs.contrast = e.target.checked;
+  saveState();
+  applyThemePrefs();
+  if (statsDialog.open) renderStatsDialog();
+};
+
+el('prefHard').onchange = e => {
+  const board = state[mode];
+  if (e.target.checked && board.status === 'playing' && board.guesses.length > 0) {
+    showToast(t('toastHardLock'), 2200);
+  }
+  state.prefs.hard = e.target.checked;
+  saveState();
+};
+
+el('prefStrict').onchange = e => {
+  state.prefs.strict = e.target.checked;
+  saveState();
+};
+
+el('resetDataBtn').onclick = () => {
+  if (!resetConfirmTimer) {
+    el('resetDataBtn').textContent = t('resetConfirm');
+    el('resetDataBtn').classList.add('confirming');
+    resetConfirmTimer = setTimeout(() => {
+      resetConfirmTimer = null;
+      el('resetDataBtn').textContent = t('resetData');
+      el('resetDataBtn').classList.remove('confirming');
+    }, 3500);
+    return;
+  }
+  clearTimeout(resetConfirmTimer);
+  resetConfirmTimer = null;
+  const keepPrefs = { ...state.prefs };
+  state = defaultState();
+  state.prefs = keepPrefs;
+  saveState();
+  el('resetDataBtn').textContent = t('resetData');
+  el('resetDataBtn').classList.remove('confirming');
+  renderBoard(false);
+  showToast(t('toastResetDone'), 1800);
+};
+
+statsDialog.addEventListener('close', () => {
+  clearInterval(countdownTimer);
+  countdownTimer = null;
+});
+
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '?' && !helpDialog.open && !statsDialog.open) {
+    e.preventDefault();
+    helpDialog.showModal();
+    return;
+  }
+  if (helpDialog.open || statsDialog.open) return;
+  const targetTag = e.target?.tagName;
+  if (targetTag === 'SELECT' || targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
+  if (e.key === 'Enter') {
+    if (targetTag === 'BUTTON') return;
+    e.preventDefault();
+    handleKey('ENTER');
+  } else if (e.key === 'Backspace') {
+    e.preventDefault();
+    handleKey('BACK');
+  } else if (/^[a-zA-Z]$/.test(e.key)) {
+    e.preventDefault();
+    handleKey(e.key.toUpperCase());
+  }
+});
+
+applyThemePrefs();
+translate();
+</script>
+</body>
+</html>

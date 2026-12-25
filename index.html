@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Word Guess Daily — clean, ad-free 5-letter word guessing game with Daily puzzle and unlimited Practice mode. Offline-ready.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Word Guess Daily">
+  <meta property="og:description" content="Clean, ad-free 5-letter word guessing game with global Daily puzzle and unlimited Practice mode. Zero ads, works offline.">
+  <meta property="og:url" content="https://peterkuo.github.io/word-guess-daily/">
+  <title>Word Guess Daily</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./words.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 id="appTitle" class="brand-title" data-text="appTitle">Word Guess Daily</h1>
+        <span class="meta-line" dir="ltr"><small id="version">v001 · Beta</small> <span class="byline">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="statsBtn" type="button" class="icon-btn" aria-label="Statistics" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19V14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
+        </button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <div class="mode-switch" role="tablist" aria-label="Game mode">
+        <button id="modeDaily" type="button" role="tab" aria-selected="true" data-text="subtitleDaily">Daily</button>
+        <button id="modePractice" type="button" role="tab" aria-selected="false" data-text="subtitlePractice">Practice</button>
+      </div>
+      <div class="puzzle-meta">
+        <span id="puzzleBadge" class="puzzle-badge" dir="ltr">#001</span>
+        <button id="quickShareBtn" type="button" class="chip-btn" hidden data-text="share">Share result</button>
+        <button id="quickNextBtn" type="button" class="chip-btn accent" hidden data-text="nextPractice">Next word</button>
+        <button id="giveUpBtn" type="button" class="chip-btn subtle" hidden data-text="giveUp">Reveal word</button>
+      </div>
+    </div>
+
+    <div class="toast-slot" aria-live="polite" aria-atomic="true">
+      <div id="toast" class="toast" hidden></div>
+      <div id="starterBar" class="starter-bar" hidden>
+        <span data-text="sampleHint">Try starting with</span>
+        <button id="sampleBtn" type="button" class="starter-btn" data-text="sampleTry">Fill CRANE</button>
+      </div>
+    </div>
+
+    <section class="board-wrap" aria-label="Game board">
+      <div id="board" class="board" role="grid" aria-label="Guess grid, 6 attempts of 5 letters"></div>
+    </section>
+
+    <section id="keyboard" class="keyboard" aria-label="On-screen keyboard" dir="ltr"></section>
+  </main>
+
+  <div id="errorBanner" class="error-banner" role="alert" hidden>
+    <span data-text="errorFallback">Something went wrong. Your saved progress is safe.</span>
+    <button id="errorReloadBtn" type="button" data-text="reloadApp">Reload</button>
+  </div>
+
+  <dialog id="statsDialog" aria-labelledby="statsHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="statsHeading" data-text="stats">Statistics</h2>
+      <button id="closeStats" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div id="roundResult" class="round-result" hidden>
+      <p id="resultMessage" class="result-message"></p>
+      <div id="answerReveal" class="answer-reveal" hidden>
+        <span data-text="losePrefix">The word was</span>
+        <strong id="answerWord" class="answer-word" dir="ltr"></strong>
+        <a id="dictLink" class="dict-link" target="_blank" rel="noopener noreferrer" data-text="lookupWord">Look up definition ↗</a>
+      </div>
+      <div class="result-actions">
+        <button id="shareBtn" type="button" class="primary-btn" data-text="share">Share result</button>
+        <button id="nextPracticeBtn" type="button" class="secondary-btn" hidden data-text="nextPractice">Next word</button>
+      </div>
+      <div id="countdownBox" class="countdown-box" hidden>
+        <span data-text="nextDailyLabel">Next daily word</span>
+        <strong id="countdown" dir="ltr">00:00:00</strong>
+      </div>
+      <div class="share-preview-wrap">
+        <span class="mini-label" data-text="sharePreviewLabel">Share preview</span>
+        <pre id="sharePreview" class="share-preview" dir="ltr"></pre>
+      </div>
+    </div>
+
+    <div class="mode-switch stats-tabs" role="tablist">
+      <button id="statsTabDaily" type="button" role="tab" aria-selected="true" data-text="statsDailyTab">Daily</button>
+      <button id="statsTabPractice" type="button" role="tab" aria-selected="false" data-text="statsPracticeTab">Practice</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><strong id="statPlayed" dir="ltr">0</strong><span data-text="statPlayed">Played</span></div>
+      <div class="kpi"><strong id="statWinRate" dir="ltr">0</strong><span data-text="statWinRate">Win %</span></div>
+      <div class="kpi"><strong id="statStreak" dir="ltr">0</strong><span data-text="statStreak">Current streak</span></div>
+      <div class="kpi"><strong id="statMaxStreak" dir="ltr">0</strong><span data-text="statMaxStreak">Max streak</span></div>
+    </div>
+
+    <h3 class="section-title" data-text="distTitle">Guess distribution</h3>
+    <div id="distChart" class="dist-chart"></div>
+
+    <h3 id="curveHeading" class="section-title">Streak trend</h3>
+    <div id="curveWrap" class="curve-wrap"></div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <h3 data-text="howToTitle">How to play</h3>
+    <p data-rich="howTo1"></p>
+    <p data-rich="howTo2"></p>
+    <div class="legend-row" aria-hidden="true">
+      <span class="tile-demo correct">W</span>
+      <span class="tile-demo present">O</span>
+      <span class="tile-demo absent">R</span>
+      <span class="tile-demo">D</span>
+      <span class="tile-demo">S</span>
+    </div>
+    <p data-rich="howTo3"></p>
+    <p data-rich="howTo4"></p>
+
+    <section class="prefs-box" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row">
+        <span>
+          <strong data-text="prefContrast">High-contrast colors</strong>
+          <small data-text="prefContrastHint"></small>
+        </span>
+        <input id="prefContrast" type="checkbox">
+      </label>
+      <label class="pref-row">
+        <span>
+          <strong data-text="prefHard">Hard mode</strong>
+          <small data-text="prefHardHint"></small>
+        </span>
+        <input id="prefHard" type="checkbox">
+      </label>
+      <label class="pref-row">
+        <span>
+          <strong data-text="prefStrict">Strict word list</strong>
+          <small data-text="prefStrictHint"></small>
+        </span>
+        <input id="prefStrict" type="checkbox">
+      </label>
+      <div class="reset-row">
+        <button id="resetDataBtn" type="button" class="danger-btn" data-text="resetData">Reset stats & saves</button>
+      </div>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="word-guess-daily.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-rich="installApple"></p>
+    <h3>Android</h3>
+    <p data-rich="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <p class="footer-links">
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+        <a id="moreAppsLink" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+      </p>
+    </footer>
+  </dialog>
+</body>
+</html>
