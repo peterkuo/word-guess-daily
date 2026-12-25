@@ -38,8 +38,13 @@ node tools/preview.mjs
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
 
 - 儲存庫：`https://github.com/peterkuo/word-guess-daily`（public，分支 `main`）
+- 首次發布提交：`77f1e2fc9b8af44b8a9612926f156903f15b6256`（`v001 · Beta`）
 - Pages 來源：`main` / `/`（根目錄）
+- Pages 部署：deployment `8835868539` → `status: built`、`state: success`（`2026-12-25T03:45:10Z`）
 - 正式網址：`https://peterkuo.github.io/word-guess-daily/`
+- 公開清單 `webApps`：已收錄為 `app69`（共 70 款，含 `data-beta`、18 語系名稱與簡介、`fun` 分類、中英文介紹頁與 Sitemap），發布為 `v131`（`a7338fd14219c0518207303179773be3d7488e19`，36/36 verify PASS），deployment `8835935919` → `status: built`、`state: success`（`2026-12-25T03:50:25Z`）。
+- Local 清單：`catalog.local` 已登記 `"word-guess-daily": "每日五字猜詞"`（`127.0.0.1:4417` 服務未啟動，待開啟後自動刷新顯示）。
+- 已知環境限制：本機 DNS 目前將 `peterkuo.github.io` 解析至 `202.39.62.156`，導致本機無法直連 HTTP 抽檢線上 HTML，以及 `webApps` 的 `sitemap-sync` 標記 `state: pending`；待網路／DNS 恢復正常後可從 `webApps` 重跑 `node tools/publish.mjs` 補齊 `sitemap-sync`，並以手機或外部網路驗證正式站實機畫面。
 - 註：因本機 `gh` OAuth token 未含 `workflow` scope，`.github/workflows/verify.yml` 已從首發提交移出，所有測試於本機 `node --test tools/verify.mjs` 與無頭瀏覽器完成驗證；日後若授權 `workflow` scope 可補回 CI。
 
 ## 已測項目與結果、實機待測項目
