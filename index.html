@@ -30,10 +30,9 @@
     <header class="topbar">
       <div class="brand-group">
         <h1 id="appTitle" class="brand-title" data-text="appTitle">Word Guess Daily</h1>
-        <span class="meta-line" dir="ltr"><small id="version">v001 · Beta</small> <span class="byline">by TaiOne</span></span>
+        <span class="meta-line" dir="ltr"><small id="version">v002 · Beta</small> <span class="byline">by TaiOne</span></span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="statsBtn" type="button" class="icon-btn" aria-label="Statistics" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19V14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>
         </button>
@@ -55,7 +54,7 @@
     </div>
 
     <div class="toast-slot" aria-live="polite" aria-atomic="true">
-      <div id="toast" class="toast" hidden></div>
+      <div id="toast" class="toast" popover="manual" role="status" hidden></div>
       <div id="starterBar" class="starter-bar" hidden>
         <span data-text="sampleHint">Try starting with</span>
         <button id="sampleBtn" type="button" class="starter-btn" data-text="sampleTry">Fill CRANE</button>
@@ -95,10 +94,10 @@
         <span data-text="nextDailyLabel">Next daily word</span>
         <strong id="countdown" dir="ltr">00:00:00</strong>
       </div>
-      <div class="share-preview-wrap">
-        <span class="mini-label" data-text="sharePreviewLabel">Share preview</span>
+      <details class="share-preview-wrap">
+        <summary class="mini-label" data-text="sharePreviewLabel">Share preview</summary>
         <pre id="sharePreview" class="share-preview" dir="ltr"></pre>
-      </div>
+      </details>
     </div>
 
     <div class="mode-switch stats-tabs" role="tablist">
@@ -141,6 +140,12 @@
 
     <section class="prefs-box" aria-labelledby="prefsHeading">
       <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <label class="pref-row pref-select-row">
+        <span>
+          <strong data-text="language">Language</strong>
+        </span>
+        <select id="language" aria-label="Language"></select>
+      </label>
       <label class="pref-row">
         <span>
           <strong data-text="prefContrast">High-contrast colors</strong>
@@ -164,6 +169,7 @@
       </label>
       <div class="reset-row">
         <button id="resetDataBtn" type="button" class="danger-btn" data-text="resetData">Reset stats & saves</button>
+        <p id="prefsStatus" class="prefs-status" role="status" aria-live="polite"></p>
       </div>
     </section>
 

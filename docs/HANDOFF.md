@@ -16,7 +16,7 @@
 - `index.html` / `style.css` / `app.js`：UI 結構、無印風 CSS Design Tokens、遊戲狀態機與統計／連勝曲線／分享邏輯。
 - `words.js`：本地精選 5 字母英文詞庫（2,236 答案詞＋1,358 補充詞＝3,594 有效詞，零外部請求）。
 - `locales.js`：Beta 雙語（`en`、`zh-TW`）文案與嚴格首選語言偵測。
-- `version.js`：`const RELEASE = 'v001';`（頁首加上 ` · Beta` 顯示標記）。
+- `version.js`：`const RELEASE = 'v002';`（頁首加上 ` · Beta` 顯示標記）。
 - `site.js` / `sw.js` / `download.js` / `versions.js`：雙軌快取（瀏覽器自動檢查／主畫面手動更新）、GoatCounter `/word-guess-daily/` 統計、離線單檔下載（`Ctrl+S`/`⌘S`）、歷史版本按需載入。
 - `localStorage` 鍵：`word-guess-daily.state.v1`（`schemaVersion: 1`，所有讀寫皆 `try/catch` 包裝並做欄位消毒）、`word-guess-daily.language`。
 
@@ -49,8 +49,12 @@ node tools/preview.mjs
 
 ## 已測項目與結果、實機待測項目
 
-- 靜態與單元測試（`node --test tools/verify.mjs`）：13/13 PASS（詞庫 3,594 詞、雙階段重複字母演算法、離線打包與 `fixedHTML`、SW precache、無重複 ID 與無根路徑、18 語目錄名、GoatCounter 範圍、預覽伺服器放行清單）。
-- 無頭 Microsoft Edge CDP 煙霧與 RWD 驗收：20/20 PASS（桌面 `1280×800` 與手機 `390×844` 無水平溢位且全盤面＋鍵盤一屏可見、0 `console.error` / `pageerror` / 失敗請求、核心流程／邊界／兩段式公佈答案／SVG 連勝曲線／不劇透分享／高對比色盲／`localStorage` 重整還原／`offline.html` 獨立運作）。
+- **v002 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕（2026-12-26）**：
+  1. 將 `#language` 下拉選單移入 `#helpDialog` 偏好設定頂部並在切換後 `blur()`，手機 390px 頁首標題恢復單行；`.subbar` 動作按鈕放大至 `44px`、Practice 模式改顯示 `#XXXX` 題號並於結算後隱藏冗餘標籤防止折行。
+  2. `#toast` 升級為 Top Layer `popover="manual"`（R098），並於 `#helpDialog` 偏好區加入 `#prefsStatus` 行內狀態，解決彈窗遮罩擋住提示的問題；補上目前輸入格 `.cursor` 游標、跨夜 `visibilitychange` 與倒數歸零自動換題、Hard Mode 雙同字母計數驗證，以及 Practice 結算彈窗按 `Enter` 直接下一題。
+  3. 為 Practice 模式加入免後端 `?p=XXXX` 固定洗牌種子同題挑戰分享連結；`Fill CRANE` 新手條改為僅零紀錄首局顯示；`#statsDialog` 內 `#sharePreview` 改為 `<details>` 折疊讓 KPI 與連勝曲線免捲動可見；修復 `tools/verify.mjs` 寫死 `v001` 封存驗證問題。
+- 靜態與單元測試（`node --test tools/verify.mjs`）：14/14 PASS（含雙階段重複字母、Hard Mode 雙同字母、Practice 種子解析、R098/R100 結構不變量、離線打包 `offline.html`）。
+- 共用庫靜態檢查（`stability-lint.mjs`）：0 error / 0 warn；無頭煙霧檢查（`stability-smoke.mjs`）：5/5 gates PASS。
 - **待實機驗證**：iOS Safari 主畫面安裝與安全區頂端模糊、Android Chrome 安裝與觸控手感、原生剪貼簿與社群 App 貼上 Emoji 排版、線上 GoatCounter 後台實際入帳。
 
 ## 已知限制與下一步

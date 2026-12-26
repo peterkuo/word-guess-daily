@@ -47,7 +47,7 @@ test('curated 5-letter English word list meets quality bar', () => {
   }
 });
 
-test('core Wordle two-pass evaluation handles duplicate letters accurately', () => {
+test('core Wordle two-pass evaluation, hard mode duplicate-letter check, and practice seed', () => {
   const ctx = {
     ANSWER_WORDS, VALID_SET, messages,
     matchLanguage: () => null, detectLanguage: () => 'en',
@@ -55,16 +55,36 @@ test('core Wordle two-pass evaluation handles duplicate letters accurately', () 
     window: { addEventListener() {} },
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     location: { search: '', href: 'http://127.0.0.1/', protocol: 'http:' },
+    history: { replaceState() {} },
     navigator: { languages: ['en'], language: 'en' },
     matchMedia: () => ({ matches: false }),
-    URLSearchParams, RELEASE: 'v001'
+    URLSearchParams, URL, RELEASE: 'v002'
   };
   const code = read('app.js').split('// Build DOM refs')[0];
-  runInNewContext(code + '\nthis.evalGuess = evaluateGuess;', ctx);
+  const hardCode = read('app.js').match(/function checkHardMode[\s\S]*?\n\}/)?.[0] || '';
+  runInNewContext(code + '\n' + hardCode + '\nthis.evalGuess = evaluateGuess; this.checkHard = checkHardMode; this.parseP = parsePracticeParam; this.wordById = getPracticeWordById; this.idByWord = getPracticeIdForWord;', ctx);
   assert.deepEqual([...ctx.evalGuess('CRANE', 'CRANE')], ['correct', 'correct', 'correct', 'correct', 'correct']);
   assert.deepEqual([...ctx.evalGuess('BABES', 'ABBEY')], ['present', 'present', 'correct', 'correct', 'absent']);
   assert.deepEqual([...ctx.evalGuess('SPEED', 'ERASE')], ['present', 'absent', 'present', 'present', 'absent']);
   assert.deepEqual([...ctx.evalGuess('LLAMA', 'LEVEL')], ['correct', 'present', 'absent', 'absent', 'absent']);
+  // Hard mode duplicate-letter enforcement: E is correct at pos 1 + present at pos 2 in EERIE vs EGRET -> next guess must keep >= 2 E's
+  assert.ok(ctx.checkHard('EARTH', { answer: 'EGRET', guesses: ['EERIE'] }));
+  assert.equal(ctx.checkHard('EGRET', { answer: 'EGRET', guesses: ['EERIE'] }), '');
+  // Serverless practice seed (?p=XXXX) round-trip
+  assert.equal(ctx.parseP('0042'), 42);
+  assert.equal(ctx.parseP('0'), 0);
+  assert.equal(ctx.parseP('99999'), 0);
+  const w42 = ctx.wordById(42);
+  assert.match(w42, /^[A-Z]{5}$/);
+  assert.equal(ctx.idByWord(w42), 42);
+});
+
+test('UI layout & R098/R100 invariants: language in Help, popover toast, collapsible preview', () => {
+  const page = read('index.html');
+  assert.doesNotMatch(page, /<header class="topbar">[\s\S]*?id="language"[\s\S]*?<\/header>/);
+  assert.match(page, /<dialog id="helpDialog"[\s\S]*?id="language"[\s\S]*?<\/dialog>/);
+  assert.match(page, /<div id="toast"[^>]*popover="manual"/);
+  assert.match(page, /<details class="share-preview-wrap">/);
 });
 
 test('one portable offline HTML with same version, full license and no external resource loads', () => {
@@ -209,7 +229,8 @@ test('archive index is valid and preview server allows every referenced asset', 
   const blocked = JSON.parse(read('tools/blocked-versions.json'));
   assert.ok(Array.isArray(rows) && Array.isArray(blocked));
   assert.deepEqual(readdirSync('history').sort(), ['index.json', ...rows.map(r => r.version + '.html')].sort());
-  assert.match(fixedHTML(read('offline.html'), 'v001', read('LICENSE')), /Content-Security-Policy/);
+  const release = read('version.js').match(/'(v\d+)'/)?.[1];
+  assert.match(fixedHTML(read('offline.html'), release, read('LICENSE')), /Content-Security-Policy/);
 
   const files = new Set();
   const self = { registration: { scope: 'https://example.org/word-guess-daily/' }, addEventListener() {} };

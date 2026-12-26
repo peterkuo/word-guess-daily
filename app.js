@@ -51,6 +51,32 @@ const DAILY_ORDER = (() => {
   return list;
 })();
 
+const PRACTICE_ORDER = (() => {
+  const list = ANSWER_WORDS.slice();
+  const rng = mulberry32(20260999);
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+})();
+
+const PRACTICE_ID_BY_WORD = new Map(PRACTICE_ORDER.map((w, idx) => [w, idx + 1]));
+
+function parsePracticeParam(raw) {
+  if (!raw || !/^\d{1,5}$/.test(String(raw).trim())) return 0;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= PRACTICE_ORDER.length ? n : 0;
+}
+
+function getPracticeWordById(id) {
+  return id >= 1 && id <= PRACTICE_ORDER.length ? PRACTICE_ORDER[id - 1] : '';
+}
+
+function getPracticeIdForWord(word) {
+  return PRACTICE_ID_BY_WORD.get(word) || 1;
+}
+
 function getTodayInfo(now = new Date()) {
   const y = now.getFullYear();
   const m = now.getMonth();
@@ -96,11 +122,12 @@ function emptyStats() {
   };
 }
 
-function newBoard(answer, dayKey = '', dayNumber = 0) {
+function newBoard(answer, dayKey = '', dayNumber = 0, puzzleId = 0) {
   return {
     answer,
     dayKey,
     dayNumber,
+    puzzleId,
     guesses: [],
     current: '',
     status: 'playing' // 'playing' | 'won' | 'lost'
@@ -124,8 +151,8 @@ function defaultState() {
       hard: false,
       strict: true
     },
-    daily: newBoard(today.answer, today.key, today.dayNumber),
-    practice: newBoard(practiceAnswer, '', 0),
+    daily: newBoard(today.answer, today.key, today.dayNumber, 0),
+    practice: newBoard(practiceAnswer, '', 0, getPracticeIdForWord(practiceAnswer)),
     recentPractice: [practiceAnswer],
     stats: {
       daily: emptyStats(),
@@ -134,7 +161,7 @@ function defaultState() {
   };
 }
 
-function sanitizeBoard(raw, fallback) {
+function sanitizeBoard(raw, fallback, isPractice = false) {
   if (!raw || typeof raw !== 'object') return fallback;
   const answer = typeof raw.answer === 'string' && /^[A-Z]{5}$/.test(raw.answer) ? raw.answer : fallback.answer;
   const guesses = Array.isArray(raw.guesses)
@@ -142,10 +169,14 @@ function sanitizeBoard(raw, fallback) {
     : [];
   const current = typeof raw.current === 'string' ? raw.current.toUpperCase().replace(/[^A-Z]/g, '').slice(0, WORD_LEN) : '';
   const status = ['playing', 'won', 'lost'].includes(raw.status) ? raw.status : 'playing';
+  const puzzleId = isPractice
+    ? (Number.isInteger(raw.puzzleId) && raw.puzzleId >= 1 && raw.puzzleId <= PRACTICE_ORDER.length ? raw.puzzleId : getPracticeIdForWord(answer))
+    : 0;
   return {
     answer,
     dayKey: typeof raw.dayKey === 'string' ? raw.dayKey : fallback.dayKey,
     dayNumber: Number.isInteger(raw.dayNumber) ? raw.dayNumber : fallback.dayNumber,
+    puzzleId,
     guesses,
     current,
     status
@@ -185,8 +216,8 @@ function loadState() {
         hard: Boolean(raw.prefs?.hard),
         strict: raw.prefs?.strict !== false
       },
-      daily: sanitizeBoard(raw.daily, fallback.daily),
-      practice: sanitizeBoard(raw.practice, fallback.practice),
+      daily: sanitizeBoard(raw.daily, fallback.daily, false),
+      practice: sanitizeBoard(raw.practice, fallback.practice, true),
       recentPractice: Array.isArray(raw.recentPractice)
         ? raw.recentPractice.filter(w => typeof w === 'string' && /^[A-Z]{5}$/.test(w)).slice(-100)
         : fallback.recentPractice,
@@ -236,9 +267,30 @@ let mode = 'daily';
 let statsTab = 'daily';
 let animating = false;
 let toastTimer = null;
+let prefsStatusTimer = null;
 let countdownTimer = null;
 let giveUpConfirmTimer = null;
 let resetConfirmTimer = null;
+let initialChallengeId = 0;
+
+// Support direct serverless practice challenge links (?p=0482).
+(() => {
+  const pid = parsePracticeParam(new URLSearchParams(location.search).get('p'));
+  if (!pid) return;
+  const word = getPracticeWordById(pid);
+  if (!word) return;
+  mode = 'practice';
+  initialChallengeId = pid;
+  if (state.practice.puzzleId !== pid || state.practice.answer !== word) {
+    state.practice = newBoard(word, '', 0, pid);
+    saveState();
+  }
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('p');
+    history.replaceState(null, '', url);
+  }
+})();
 
 // Build DOM refs
 const language = el('language');
@@ -296,17 +348,44 @@ for (let ri = 0; ri < KEY_ROWS.length; ri++) {
   keyboardEl.append(rowEl);
 }
 
+function hideToast() {
+  const toast = el('toast');
+  if (!toast) return;
+  try {
+    if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) {
+      toast.hidePopover();
+    }
+  } catch {}
+  toast.hidden = true;
+}
+
 function showToast(msg, duration = 1800) {
   const toast = el('toast');
   const starter = el('starterBar');
   clearTimeout(toastTimer);
+  hideToast();
   toast.textContent = msg;
   toast.hidden = false;
   starter.hidden = true;
+  try {
+    if (typeof toast.showPopover === 'function') toast.showPopover();
+  } catch {}
   if (duration > 0) {
     toastTimer = setTimeout(() => {
-      toast.hidden = true;
+      hideToast();
       updateStarterBar();
+    }, duration);
+  }
+}
+
+function showPrefsStatus(msg, duration = 3000) {
+  const node = el('prefsStatus');
+  if (!node) return;
+  clearTimeout(prefsStatusTimer);
+  node.textContent = msg;
+  if (duration > 0) {
+    prefsStatusTimer = setTimeout(() => {
+      node.textContent = '';
     }, duration);
   }
 }
@@ -315,7 +394,8 @@ function updateStarterBar() {
   const board = state[mode];
   const toast = el('toast');
   const starter = el('starterBar');
-  starter.hidden = !toast.hidden || board.status !== 'playing' || board.guesses.length > 0 || board.current.length > 0;
+  const totalPlayed = state.stats.daily.played + state.stats.practice.played;
+  starter.hidden = totalPlayed > 0 || !toast.hidden || board.status !== 'playing' || board.guesses.length > 0 || board.current.length > 0;
 }
 
 function applyThemePrefs() {
@@ -359,6 +439,9 @@ function renderBoard(skipKeyboard = false) {
         tile.classList.add('filled');
         tile.setAttribute('aria-label', ch);
       } else {
+        if (isActive && c === word.length && word.length < WORD_LEN) {
+          tile.classList.add('cursor');
+        }
         tile.setAttribute('aria-label', t('stateEmpty'));
       }
     }
@@ -381,10 +464,16 @@ function renderSubbar() {
   const board = state[mode];
   el('modeDaily').setAttribute('aria-selected', String(mode === 'daily'));
   el('modePractice').setAttribute('aria-selected', String(mode === 'practice'));
-  el('puzzleBadge').textContent = mode === 'daily'
-    ? t('puzzleDaily').replace('{n}', String(board.dayNumber).padStart(3, '0'))
-    : t('puzzlePractice');
   const finished = board.status !== 'playing';
+  const badge = el('puzzleBadge');
+  if (mode === 'daily') {
+    badge.hidden = false;
+    badge.textContent = t('puzzleDaily').replace('{n}', String(board.dayNumber).padStart(3, '0'));
+  } else {
+    const pid = board.puzzleId || getPracticeIdForWord(board.answer);
+    badge.hidden = finished;
+    badge.textContent = t('puzzlePracticeId').replace('{n}', String(pid).padStart(4, '0'));
+  }
   el('quickShareBtn').hidden = !finished;
   el('quickNextBtn').hidden = !(mode === 'practice' && finished);
   const canGiveUp = mode === 'practice' && board.status === 'playing' && board.guesses.length > 0;
@@ -403,9 +492,19 @@ function checkHardMode(guess, board) {
         return t('toastHardCorrect').replace('{pos}', String(i + 1)).replace('{letter}', prev[i]);
       }
     }
+    const required = Object.create(null);
     for (let i = 0; i < WORD_LEN; i++) {
-      if (evals[i] === 'present' && !guess.includes(prev[i])) {
-        return t('toastHardPresent').replace('{letter}', prev[i]);
+      if (evals[i] === 'correct' || evals[i] === 'present') {
+        required[prev[i]] = (required[prev[i]] || 0) + 1;
+      }
+    }
+    const counts = Object.create(null);
+    for (let i = 0; i < WORD_LEN; i++) {
+      counts[guess[i]] = (counts[guess[i]] || 0) + 1;
+    }
+    for (const [ch, minCount] of Object.entries(required)) {
+      if ((counts[ch] || 0) < minCount) {
+        return t('toastHardPresent').replace('{letter}', ch);
       }
     }
   }
@@ -445,14 +544,16 @@ function recordOutcome(targetMode, won, guessCount) {
 function buildShareText(targetMode = mode) {
   const board = state[targetMode];
   const score = board.status === 'won' ? `${board.guesses.length}/${MAX_ROWS}` : `X/${MAX_ROWS}`;
+  const pidStr = String(board.puzzleId || getPracticeIdForWord(board.answer)).padStart(4, '0');
   const header = targetMode === 'daily'
     ? `Word Guess Daily #${String(board.dayNumber).padStart(3, '0')} ${score}${state.prefs.hard ? '*' : ''}`
-    : `Word Guess Practice ${score}${state.prefs.hard ? '*' : ''}`;
+    : `Word Guess Practice #${pidStr} ${score}${state.prefs.hard ? '*' : ''}`;
   const squares = state.prefs.contrast
     ? { correct: '🟧', present: '🟦', absent: '⬜' }
     : { correct: '🟩', present: '🟨', absent: '⬜' };
   const grid = board.guesses.map(g => evaluateGuess(g, board.answer).map(s => squares[s]).join('')).join('\n');
-  return `${header}\n\n${grid}\n\n${PUBLIC_URL}`;
+  const shareUrl = targetMode === 'practice' ? `${PUBLIC_URL}?p=${pidStr}` : PUBLIC_URL;
+  return `${header}\n\n${grid}\n\n${shareUrl}`;
 }
 
 async function copyShare(targetMode = mode) {
@@ -605,7 +706,7 @@ function handleKey(code) {
 
 function startNextPractice() {
   const next = pickPracticeWord(state.recentPractice);
-  state.practice = newBoard(next, '', 0);
+  state.practice = newBoard(next, '', 0, getPracticeIdForWord(next));
   state.recentPractice.push(next);
   if (state.recentPractice.length > 100) state.recentPractice = state.recentPractice.slice(-100);
   saveState();
@@ -615,18 +716,25 @@ function startNextPractice() {
   showToast(t('toastNewPractice'), 1400);
 }
 
+function refreshDailyIfNeeded(notify = false) {
+  const today = getTodayInfo();
+  if (state.daily.dayKey === today.key) return false;
+  state.daily = newBoard(today.answer, today.key, today.dayNumber, 0);
+  saveState();
+  if (mode === 'daily') {
+    renderBoard(false);
+    if (notify) showToast(t('toastNewDaily'), 2200);
+  }
+  if (statsDialog.open && statsTab === 'daily') renderStatsDialog();
+  return true;
+}
+
 function switchMode(nextMode) {
   if (animating || mode === nextMode) return;
   mode = nextMode;
   clearTimeout(giveUpConfirmTimer);
   giveUpConfirmTimer = null;
-  if (mode === 'daily') {
-    const today = getTodayInfo();
-    if (state.daily.dayKey !== today.key) {
-      state.daily = newBoard(today.answer, today.key, today.dayNumber);
-      saveState();
-    }
-  }
+  if (mode === 'daily') refreshDailyIfNeeded(false);
   renderBoard(false);
 }
 
@@ -709,6 +817,7 @@ function renderStreakCurve(history) {
 }
 
 function updateCountdown() {
+  if (refreshDailyIfNeeded(true)) return;
   const now = new Date();
   const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const diff = Math.max(0, Math.floor((nextMidnight - now) / 1000));
@@ -716,6 +825,7 @@ function updateCountdown() {
   const mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
   const ss = String(diff % 60).padStart(2, '0');
   el('countdown').textContent = `${hh}:${mm}:${ss}`;
+  if (diff === 0) setTimeout(() => refreshDailyIfNeeded(true), 1000);
 }
 
 function renderStatsDialog() {
@@ -823,6 +933,7 @@ language.onchange = () => {
     url.searchParams.delete('lang');
     history.replaceState(null, '', url);
   }
+  language.blur();
   translate();
 };
 
@@ -830,10 +941,17 @@ window.addEventListener('languagechange', () => {
   if (!choice) translate();
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refreshDailyIfNeeded(true);
+});
+
 el('modeDaily').onclick = () => switchMode('daily');
 el('modePractice').onclick = () => switchMode('practice');
 el('statsBtn').onclick = () => openStats(mode);
-el('help').onclick = () => helpDialog.showModal();
+el('help').onclick = () => {
+  if (el('prefsStatus')) el('prefsStatus').textContent = '';
+  helpDialog.showModal();
+};
 el('statsTabDaily').onclick = () => { statsTab = 'daily'; renderStatsDialog(); };
 el('statsTabPractice').onclick = () => { statsTab = 'practice'; renderStatsDialog(); };
 el('shareBtn').onclick = () => copyShare(statsTab);
@@ -887,6 +1005,7 @@ el('prefContrast').onchange = e => {
 el('prefHard').onchange = e => {
   const board = state[mode];
   if (e.target.checked && board.status === 'playing' && board.guesses.length > 0) {
+    showPrefsStatus(t('toastHardLock'), 3200);
     showToast(t('toastHardLock'), 2200);
   }
   state.prefs.hard = e.target.checked;
@@ -918,6 +1037,7 @@ el('resetDataBtn').onclick = () => {
   el('resetDataBtn').textContent = t('resetData');
   el('resetDataBtn').classList.remove('confirming');
   renderBoard(false);
+  showPrefsStatus(t('toastResetDone'), 3000);
   showToast(t('toastResetDone'), 1800);
 };
 
@@ -930,10 +1050,22 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === '?' && !helpDialog.open && !statsDialog.open) {
     e.preventDefault();
+    if (el('prefsStatus')) el('prefsStatus').textContent = '';
     helpDialog.showModal();
     return;
   }
-  if (helpDialog.open || statsDialog.open) return;
+  if (statsDialog.open) {
+    if (e.key === 'Enter' && statsTab === 'practice' && state.practice.status !== 'playing') {
+      const activeId = e.target?.id;
+      const activeTag = e.target?.tagName;
+      if (activeId !== 'shareBtn' && activeTag !== 'A' && activeTag !== 'SUMMARY') {
+        e.preventDefault();
+        startNextPractice();
+      }
+    }
+    return;
+  }
+  if (helpDialog.open) return;
   const targetTag = e.target?.tagName;
   if (targetTag === 'SELECT' || targetTag === 'INPUT' || targetTag === 'TEXTAREA') return;
   if (e.key === 'Enter') {
@@ -951,3 +1083,6 @@ document.addEventListener('keydown', e => {
 
 applyThemePrefs();
 translate();
+if (initialChallengeId) {
+  showToast(t('toastChallengeLoaded').replace('{n}', String(initialChallengeId).padStart(4, '0')), 2200);
+}
